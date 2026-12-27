@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500&family=Rubik:wght@600;800;900&display=swap">
+<style>
+  :root { --ink: #1E293B; --amber: #E9A23B; --blue: #6C9BF2; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; padding: 28px 16px 48px; color: var(--ink); font: 16px/1.5 Heebo, sans-serif;
+    background: #F9F7F2 radial-gradient(#DDD9CF 1.3px, transparent 1.4px) 0 0 / 28px 28px; }
+  main { max-width: 760px; margin: 0 auto; display: grid; gap: 22px; }
+  h1 { margin: 0; font: 900 38px/1.1 Rubik, sans-serif; }
+  h2 { margin: 0 0 4px; font: 800 19px/1.3 Rubik, sans-serif; }
+  p { margin: 0; }
+  .card { border: 2.5px solid var(--ink); border-radius: 22px; background: #FFF; box-shadow: 5px 6px 0 var(--ink); overflow: hidden; }
+  .card::before { content: ""; display: block; height: 16px; background: var(--blue); border-bottom: 2.5px solid var(--ink); }
+  .body { padding: 18px 20px 20px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .text { flex: 1 1 300px; min-width: 0; overflow-wrap: anywhere; }
+  .callout { border: 2.5px solid var(--ink); border-radius: 22px; background: #F6E5CC; box-shadow: 5px 6px 0 var(--ink); padding: 20px; }
+  button { min-height: 46px; padding: 0 20px; border: 2.5px solid var(--ink); border-radius: 999px; background: var(--ink); color: #FFF;
+    font: 600 15px Rubik, sans-serif; cursor: pointer; }
+  button.quiet { background: #FFF; color: var(--ink); }
+  button:disabled { opacity: .6; cursor: wait; }
+  :focus-visible { outline: 3px solid #2563EB; outline-offset: 3px; }
+  .ok { color: #15703F; font-weight: 500; }
+  .bad { color: #B4232A; font-weight: 500; }
+  a { color: var(--ink); }
+  ul { margin: 6px 0 0; padding-left: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Lanyard</h1>
+  <section class="callout">
+    <h2>Connection checks</h2>
+    <p id="who" aria-live="polite">Checking who you are…</p>
+    <p>Nothing here adds calendar events, writes emails or opens your messages.</p>
+  </section>
+  <div id="checks" style="display: grid; gap: 22px"></div>
+  <section class="card">
+    <div class="body"><div class="text">
+      <h2>Activity</h2>
+      <p id="sheet"></p>
+      <ul id="log"></ul>
+    </div><button class="quiet" id="refresh" type="button">Refresh</button></div>
+  </section>
+  <section class="card">
+    <div class="body"><div class="text">
+      <h2>Disconnect</h2>
+      <p id="disconnect-result" aria-live="polite">Stops the timers, bins your Lanyard sheet and removes the app's access.</p>
+    </div><button class="quiet" id="disconnect" type="button">Disconnect</button></div>
+  </section>
+</main>
+<script>
+  const CHECKS = [
+    ['checkCalendar', 'Calendar', 'Counts busy blocks in the next 24 hours. It reads no titles.'],
+    ['checkGmail', 'Gmail', 'Confirms access without opening a message.'],
+    ['checkSheet', 'Private sheet', 'Creates one sheet in your own Drive for your Lanyard data.'],
+    ['startDailyCheck', 'Daily check', 'Turns on a timer that works with this page closed.'],
+    ['checkGemini', 'Gemini', 'Asks the model to choose a path for a fictional student.'],
+  ];
+  const $ = (id) => document.getElementById(id);
+
+  function run(name, button, output, done) {
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Working…';
+    const finish = (text, className) => {
+      button.disabled = false;
+      button.textContent = label;
+      output.textContent = text;
+      output.className = className;
+    };
+    google.script.run
+      .withSuccessHandler((text) => { finish('Passed. ' + text, 'ok'); if (done) done(); })
+      .withFailureHandler((error) => finish('Failed. ' + error.message, 'bad'))[name]();
+  }
+
+  function refresh() {
+    google.script.run.withSuccessHandler(show).withFailureHandler((error) => {
+      $('who').textContent = 'Failed. ' + error.message;
+    }).getStatus();
+  }
+
+  function show(status) {
+    $('who').textContent = 'Signed in as ' + status.email + '. ';
+    if (status.permissionUrl) {
+      const link = document.createElement('a');
+      link.href = status.permissionUrl;
+      link.textContent = 'Some permissions are missing. Review them';
+      $('who').append(link);
+    }
+    $('sheet').textContent = 'Daily check is ' + (status.dailyCheckOn ? 'on. ' : 'off. ');
+    if (status.sheetUrl) {
+      const link = document.createElement('a');
+      link.href = status.sheetUrl;
+      link.target = '_blank';
+      link.textContent = 'Open my sheet';
+      $('sheet').append(link);
+    }
+    $('log').replaceChildren(...status.log.map((row) => {
+      const item = document.createElement('li');
+      item.textContent = row.join(' · ');
+      return item;
+    }));
+  }
+
+  CHECKS.forEach(([name, title, text]) => {
+    const card = document.createElement('section');
+    card.className = 'card';
+    card.innerHTML = '<div class="body"><div class="text"><h2></h2><p aria-live="polite"></p></div><button type="button">Run</button></div>';
+    card.querySelector('h2').textContent = title;
+    const output = card.querySelector('p');
+    output.textContent = text;
+    const button = card.querySelector('button');
+    button.setAttribute('aria-label', 'Run the ' + title + ' check');
+    button.onclick = () => run(name, button, output, refresh);
+    $('checks').append(card);
+  });
+  $('refresh').onclick = refresh;
+  $('disconnect').onclick = () => run('disconnect', $('disconnect'), $('disconnect-result'));
+  refresh();
+</script>
+</body>
+</html>
