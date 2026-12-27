@@ -116,7 +116,7 @@ test('an overloaded Gemini is retried twice, the last time with the backup model
   const settings = { GEMINI_API_KEY: 'test-key' };
   const busy = { status: 503 };
   const saved = load({ settings, gemini: [busy, busy, answer('ask')] });
-  assert.match(saved.app.checkGemini(), /^gemini-3.5-flash-lite chose "ask"/);
+  assert.match(saved.app.checkGemini(), /^gemini-3.8-flash chose "ask"/);
 
   const failed = load({ settings, gemini: busy });
   assert.throws(() => failed.app.checkGemini(), /overloaded/);

@@ -9,6 +9,7 @@ Updated during the build.
 | Dec 27, 2026 | One link with Google sign-in, plus a guest demo, instead of a copy each classmate installs | Classmates can use it immediately |
 | Dec 27, 2026 | Named the app Lanyard and gave it a badge design | Every event becomes a badge, so the name, layout and stamps share one idea |
 | Dec 27, 2026 | The guest demo is a separate Apps Script project, not a second deployment | Deployments of one project share the same permissions |
+| Dec 27, 2026 | `gemini-3.5-flash-lite` is the main model and `gemini-3.8-flash` the backup | The first choice was overloaded and made one answer take 19.7 seconds |
 
 ## Design decisions
 

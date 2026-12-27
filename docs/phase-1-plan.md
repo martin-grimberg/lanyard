@@ -38,9 +38,9 @@ If that happens:
 | Calendar | Passed, Dec 27 | |
 | Gmail | Passed, Dec 27 | |
 | Private sheet | Passed, Dec 27 | |
-| Test timer | | |
+| Test timer | Passed, Dec 27 | |
 | Daily timer | | |
-| Gemini | | |
+| Gemini | Passed, Dec 27, with the backup model after 2 overloaded tries | |
 | Guest demo | | |
 
 Gemini free limit: not checked yet.
@@ -49,3 +49,4 @@ Gemini free limit: not checked yet.
 
 - The Calendar check reads only the main calendar. Students often keep classes in a separate one, so the clash check in phase 3 must let them choose which calendars count. This needs one more permission, `calendar.calendarlist.readonly`.
 - Gemini answered 503 (overloaded) on the first try with `gemini-3.8-flash`. The app now retries twice, the second time with `gemini-3.5-flash-lite`, and failed tries don't use up a student's daily checks.
+- With the retries, `gemini-3.5-flash-lite` chose "ask" as expected, but the whole check took 19.7 seconds because `gemini-3.8-flash` was tried twice first. The lighter model is now the first choice and the other one is the backup. The 10 test cases in phase 4 will show whether its decisions are good enough.

@@ -6,8 +6,8 @@
  * end in "_", so helpers end in "_" and public functions return no secrets.
  */
 
-const DEFAULT_MODEL = 'gemini-3.8-flash';
-const BACKUP_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const BACKUP_MODEL = 'gemini-3.8-flash';
 const RETRY_WAIT_MS = 2000;
 const GEMINI_CHECKS_PER_DAY = 5;
 const SHEET_ID_KEY = 'SHEET_ID';
