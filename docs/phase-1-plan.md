@@ -34,13 +34,17 @@ If that happens:
 
 | Check | Owner account | Second account |
 | --- | --- | --- |
-| Sign-in | | |
-| Calendar | | |
-| Gmail | | |
-| Private sheet | | |
+| Sign-in | Passed, Dec 27 | |
+| Calendar | Passed, Dec 27 | |
+| Gmail | Passed, Dec 27 | |
+| Private sheet | Passed, Dec 27 | |
 | Test timer | | |
 | Daily timer | | |
 | Gemini | | |
 | Guest demo | | |
 
 Gemini free limit: not checked yet.
+
+## Found while testing
+
+- The Calendar check reads only the main calendar. Students often keep classes in a separate one, so the clash check in phase 3 must let them choose which calendars count. This needs one more permission, `calendar.calendarlist.readonly`.
