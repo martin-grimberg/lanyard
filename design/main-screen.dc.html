@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lanyard events screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&amp;family=Rubik:wght@500;600;700;800;900&amp;display=swap">
+<style>
+body{margin:0;background:#F9F7F2}
+a{color:#1E293B}a:hover{color:#1D4ED8}
+button:active{transform:translate(2px,3px)}
+:focus-visible{outline:3px solid #2563EB;outline-offset:3px}
+@keyframes stamp{from{transform:rotate(-8deg) scale(1.7);opacity:.2}}
+.stamp{animation:stamp .22s ease-out}
+@media (prefers-reduced-motion:reduce){.stamp{animation:none}}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; padding: 24px clamp(16px, 3.4vw, 48px) 48px; background-color: #F9F7F2; background-image: radial-gradient(#DDD9CF 1.3px, transparent 1.4px); background-size: 28px 28px; font-family: Heebo, sans-serif; font-size: 16px; line-height: 1.5; color: #1E293B">
+<div style="max-width: 1380px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg aria-hidden="true" width="46" height="56" viewBox="0 0 46 56"><path d="M12 1 L23 17 L34 1" fill="none" stroke="#1E293B" stroke-width="8" stroke-linejoin="round"></path><path d="M12 1 L23 17 L34 1" fill="none" stroke="#E9A23B" stroke-width="3.4" stroke-linejoin="round"></path><rect x="7" y="20" width="35" height="35" rx="8" fill="#1E293B"></rect><rect x="4.5" y="17.5" width="34" height="34" rx="8" fill="#FFFFFF" stroke="#1E293B" stroke-width="3"></rect><rect x="15" y="22.5" width="13" height="4" rx="2" fill="#1E293B"></rect><path d="M13 38 L19.5 44 L31 32.5" fill="none" stroke="#1E293B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span style="font: 900 30px Rubik, sans-serif; letter-spacing: -0.02em">Lanyard</span>
+</div>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 6px; font: 600 16px Rubik, sans-serif">
+<a href="#events" aria-current="page" style="min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 7px; text-decoration-color: #E9A23B; color: #1E293B">Events</a>
+<a href="#activity" style="min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; text-decoration: none; color: #1E293B">Activity</a>
+<a href="#profile" style="min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; text-decoration: none; color: #1E293B">Profile</a>
+</nav>
+<div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<span style="font-size: 15px; color: #475569">Guest demo: Noa is a fictional student</span>
+<button type="button" style="border: 2.5px solid #1E293B; border-radius: 999px; background: #FFFFFF; box-shadow: 3px 4px 0 #1E293B; font: 600 15px Rubik, sans-serif; color: #1E293B; min-height: 46px; padding: 0 18px; display: inline-flex; align-items: center; gap: 9px; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" style="flex: none" fill="currentColor"><path d="M228,128a100,100,0,1,1-22.86-63.64,12,12,0,0,1-18.51,15.28A76,76,0,1,0,203.05,140H128a12,12,0,0,1,0-24h88A12,12,0,0,1,228,128Z"></path></svg>Sign in with Google</button>
+</div>
+</header>
+
+<div id="events" style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+<main style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 26px">
+
+<h1 style="margin: 0; font: 900 clamp(32px, 3.4vw, 46px)/1.08 Rubik, sans-serif; letter-spacing: -0.02em; text-wrap: balance">{{ headline }}</h1>
+
+<section aria-live="polite" style="border: 2.5px solid #1E293B; border-radius: 24px; background: #F6E5CC; box-shadow: 5px 6px 0 #1E293B; padding: 24px; display: flex; flex-wrap: wrap; gap: 18px 22px; align-items: center">
+<div style="width: 60px; height: 60px; border-radius: 16px; background: #1E293B; color: #F2B04E; display: grid; place-items: center; flex: none"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 256 256" style="flex: none" fill="currentColor"><path d="{{ box.icon }}"></path></svg></div>
+<div style="flex: 1 1 320px; min-width: 0">
+<h2 style="margin: 0 0 4px; font: 800 21px/1.25 Rubik, sans-serif">{{ box.title }}</h2>
+<p style="margin: 0; max-width: 62ch">{{ box.text }}</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<sc-if value="{{ box.pending }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ box.approve }}" style="border: 2.5px solid #1E293B; border-radius: 999px; background: #1E293B; color: #FFFFFF; font: 600 15px Rubik, sans-serif; min-height: 46px; padding: 0 20px; display: inline-flex; align-items: center; gap: 9px; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" style="flex: none" fill="currentColor"><path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"></path></svg>Approve</button>
+<button type="button" style="border: 2.5px solid #1E293B; border-radius: 999px; background: #FFFFFF; box-shadow: 3px 4px 0 #1E293B; font: 600 15px Rubik, sans-serif; color: #1E293B; min-height: 46px; padding: 0 18px; display: inline-flex; align-items: center; gap: 9px; cursor: pointer">Edit</button>
+<button type="button" onClick="{{ box.cancel }}" style="border: 2.5px solid #1E293B; border-radius: 999px; background: #FFFFFF; box-shadow: 3px 4px 0 #1E293B; font: 600 15px Rubik, sans-serif; color: #1E293B; min-height: 46px; padding: 0 18px; display: inline-flex; align-items: center; gap: 9px; cursor: pointer">Cancel</button>
+</sc-if>
+<sc-if value="{{ box.done }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ box.undo }}" style="border: 2.5px solid #1E293B; border-radius: 999px; background: #FFFFFF; box-shadow: 3px 4px 0 #1E293B; font: 600 15px Rubik, sans-serif; color: #1E293B; min-height: 46px; padding: 0 18px; display: inline-flex; align-items: center; gap: 9px; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" style="flex: none" fill="currentColor"><path d="M236,144a68.07,68.07,0,0,1-68,68H80a12,12,0,0,1,0-24h88a44,44,0,0,0,0-88H61l27.52,27.51a12,12,0,0,1-17,17l-48-48a12,12,0,0,1,0-17l48-48a12,12,0,1,1,17,17L61,76H168A68.08,68.08,0,0,1,236,144Z"></path></svg>Undo</button>
+</sc-if>
+</div>
+</section>
+
+<div role="group" aria-label="Filter events" style="display: flex; flex-wrap: wrap; gap: 12px">
+<sc-for list="{{ filters }}" as="f" hint-placeholder-count="5">
+<button type="button" aria-pressed="{{ f.on }}" onClick="{{ f.pick }}" style="border: 2.5px solid #1E293B; border-radius: 999px; background: #FFFFFF; box-shadow: 3px 4px 0 #1E293B; font: 600 15px Rubik, sans-serif; color: #1E293B; min-height: 46px; padding: 0 18px; display: inline-flex; align-items: center; gap: 9px; cursor: pointer; background: {{ f.bg }}; color: {{ f.fg }}; box-shadow: {{ f.shadow }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" style="flex: none" fill="currentColor"><path d="{{ f.icon }}"></path></svg><span>{{ f.label }}</span><span style="font-weight: 500">({{ f.n }})</span></button>
+</sc-for>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 8px 24px">
+<sc-for list="{{ cards }}" as="c" hint-placeholder-count="6">
+<article style="display: flex; flex-direction: column; align-items: center; min-width: 0">
+<div aria-hidden="true" style="width: 30px; height: 30px; box-sizing: border-box; border: 2.5px solid #1E293B; border-bottom: 0; border-top: 0; background: {{ c.color }}"></div>
+<div style="flex: 1; width: 100%; box-sizing: border-box; border: 2.5px solid #1E293B; border-radius: 22px; background: #FFFFFF; box-shadow: 5px 6px 0 #1E293B; overflow: hidden; display: flex; flex-direction: column; margin-bottom: 14px">
+<div aria-hidden="true" style="height: 26px; border-bottom: 2.5px solid #1E293B; background: {{ c.color }}; display: grid; place-items: center"><div style="width: 54px; height: 10px; box-sizing: border-box; border-radius: 9px; background: #F9F7F2; border: 2.5px solid #1E293B"></div></div>
+<div style="flex: 1; padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center; min-height: 52px; gap: 10px">
+<div style="width: 50px; height: 50px; box-sizing: border-box; border-radius: 14px; border: 2.5px solid #1E293B; background: {{ c.tint }}; display: grid; place-items: center"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 256 256" style="flex: none" fill="currentColor"><path d="{{ c.icon }}"></path></svg></div>
+<sc-if value="{{ c.stamp }}" hint-placeholder-val="{{ false }}"><span class="stamp" style="transform: rotate(-8deg); border: 3px double {{ c.stampColor }}; outline: 2px solid {{ c.stampColor }}; outline-offset: 1px; border-radius: 8px; padding: 3px 10px; color: {{ c.stampColor }}; font: 900 18px Rubik, sans-serif; margin-right: 6px">{{ c.stamp }}</span></sc-if>
+<sc-if value="{{ c.open }}" hint-placeholder-val="{{ true }}"><span style="border: 2px solid #1E293B; border-radius: 999px; background: {{ c.tint }}; padding: 3px 12px; font: 600 14px Rubik, sans-serif">{{ c.field }}</span></sc-if>
+</div>
+<h3 dir="auto" style="margin: 0; font: 800 20px/1.22 Rubik, sans-serif; overflow-wrap: anywhere">{{ c.title }}</h3>
+<div style="display: grid; gap: 5px; font-size: 15px; color: #475569">
+<div style="display: flex; gap: 8px; align-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 256 256" style="flex: none" fill="currentColor"><path d="M208,28H188V24a12,12,0,0,0-24,0v4H92V24a12,12,0,0,0-24,0v4H48A20,20,0,0,0,28,48V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V48A20,20,0,0,0,208,28ZM68,52a12,12,0,0,0,24,0h72a12,12,0,0,0,24,0h16V76H52V52ZM52,204V100H204V204Z"></path></svg>{{ c.when }}</div>
+<div style="display: flex; gap: 8px; align-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 256 256" style="flex: none" fill="currentColor"><path d="M128,60a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,60Zm0,64a20,20,0,1,1,20-20A20,20,0,0,1,128,124Zm0-112a92.1,92.1,0,0,0-92,92c0,77.36,81.64,135.4,85.12,137.83a12,12,0,0,0,13.76,0,259,259,0,0,0,42.18-39C205.15,170.57,220,136.37,220,104A92.1,92.1,0,0,0,128,12Zm31.3,174.71A249.35,249.35,0,0,1,128,216.89a249.35,249.35,0,0,1-31.3-30.18C80,167.37,60,137.31,60,104a68,68,0,0,1,136,0C196,137.31,176,167.37,159.3,186.71Z"></path></svg>{{ c.where }}</div>
+<div style="display: flex; gap: 8px; align-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 256 256" style="flex: none" fill="currentColor"><path d="M232,108a12,12,0,0,0,12-12V64a20,20,0,0,0-20-20H32A20,20,0,0,0,12,64V96a12,12,0,0,0,12,12,20,20,0,0,1,0,40,12,12,0,0,0-12,12v32a20,20,0,0,0,20,20H224a20,20,0,0,0,20-20V160a12,12,0,0,0-12-12,20,20,0,0,1,0-40ZM36,170.34a44,44,0,0,0,0-84.68V68H88V188H36Zm184,0V188H112V68H220V85.66a44,44,0,0,0,0,84.68Z"></path></svg>{{ c.price }}</div>
+</div>
+<div style="background: #F5F2EA; border-radius: 4px 16px 16px 16px; padding: 11px 14px; font-size: 15px; line-height: 1.45"><strong style="font: 700 15px Rubik, sans-serif">{{ c.verdict }}</strong> {{ c.why }}</div>
+<sc-if value="{{ c.hasActs }}" hint-placeholder-val="{{ true }}">
+<div style="margin-top: auto; padding-top: 4px; display: flex; flex-wrap: wrap; gap: 9px">
+<sc-for list="{{ c.acts }}" as="a" hint-placeholder-count="2"><button type="button" onClick="{{ a.go }}" style="border: 2.5px solid #1E293B; border-radius: 999px; background: {{ a.bg }}; color: {{ a.fg }}; font: 600 14px Rubik, sans-serif; min-height: 44px; padding: 0 14px; cursor: pointer">{{ a.label }}</button></sc-for>
+</div>
+</sc-if>
+</div>
+<a href="{{ c.url }}" style="border-top: 2px solid #E3E0D8; background: #FAF9F6; min-height: 48px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; text-decoration: none; font: 600 14px Rubik, sans-serif"><span>{{ c.source }}, checked 27 Dec</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 256 256" style="flex: none" fill="currentColor"><path d="M204,64V168a12,12,0,0,1-24,0V93L72.49,200.49a12,12,0,0,1-17-17L163,76H88a12,12,0,0,1,0-24H192A12,12,0,0,1,204,64Z"></path></svg></a>
+</div>
+</article>
+</sc-for>
+</div>
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 17px">Nothing here right now. That's fine, your evenings are yours.</p></sc-if>
+</main>
+
+<aside aria-label="Chat with Lanyard" style="flex: 1 1 350px; min-width: 0; border: 2.5px solid #1E293B; border-radius: 24px; background: #FFFFFF; box-shadow: 5px 6px 0 #1E293B; overflow: hidden; display: flex; flex-direction: column">
+<div style="background: #1E293B; color: #FFFFFF; padding: 16px 20px; display: flex; align-items: center; gap: 12px"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 256 256" style="flex: none" fill="#F2B04E"><path d="M120,128a16,16,0,1,1-16-16A16,16,0,0,1,120,128Zm32-16a16,16,0,1,0,16,16A16,16,0,0,0,152,112Zm84,16A108,108,0,0,1,78.77,224.15L46.34,235A20,20,0,0,1,21,209.66l10.81-32.43A108,108,0,1,1,236,128Zm-24,0A84,84,0,1,0,55.27,170.06a12,12,0,0,1,1,9.81l-9.93,29.79,29.79-9.93a12.1,12.1,0,0,1,3.8-.62,12,12,0,0,1,6,1.62A84,84,0,0,0,212,128Z"></path></svg><h2 style="margin: 0; font: 800 19px Rubik, sans-serif">Ask Lanyard</h2></div>
+<div aria-live="polite" style="padding: 20px; display: flex; flex-direction: column; gap: 14px; min-height: 420px">
+<sc-for list="{{ msgs }}" as="m" hint-placeholder-count="4"><div dir="auto" style="align-self: {{ m.side }}; max-width: 88%; box-sizing: border-box; border: 2px solid #1E293B; border-radius: {{ m.radius }}; background: {{ m.bg }}; padding: 10px 14px; white-space: pre-line">{{ m.t }}</div></sc-for>
+</div>
+<div style="padding: 0 20px 16px; display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ asks }}" as="q" hint-placeholder-count="2"><button type="button" dir="auto" onClick="{{ q.go }}" style="border: 2px solid #1E293B; border-radius: 999px; background: #FAE6CC; color: #1E293B; font: 500 15px Heebo, sans-serif; min-height: 44px; padding: 4px 15px; cursor: pointer; text-align: start">{{ q.t }}</button></sc-for>
+</div>
+<form onSubmit="{{ send }}" style="border-top: 2px solid #E3E0D8; background: #FAF9F6; padding: 14px 16px; display: flex; gap: 10px">
+<label for="ask" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Your question</label>
+<input id="ask" dir="auto" value="{{ draft }}" onChange="{{ type }}" placeholder="Ask in English or Hebrew" autocomplete="off" style="flex: 1; min-width: 0; min-height: 46px; box-sizing: border-box; border: 2.5px solid #1E293B; border-radius: 999px; padding: 0 18px; font: 400 16px Heebo, sans-serif; color: #1E293B; background: #FFFFFF">
+<button type="submit" aria-label="Send" style="width: 48px; height: 46px; border-radius: 999px; border: 2.5px solid #1E293B; background: #1E293B; color: #FFFFFF; display: grid; place-items: center; cursor: pointer; flex: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" style="flex: none" fill="currentColor"><path d="M233.86,110.48,65.8,14.58A20,20,0,0,0,37.15,38.64L67.33,128,37.15,217.36A20,20,0,0,0,56,244a20.1,20.1,0,0,0,9.81-2.58l.09-.06,168-96.07a20,20,0,0,0,0-34.81ZM63.19,215.26,88.61,140H144a12,12,0,0,0,0-24H88.61L63.18,40.72l152.76,87.17Z"></path></svg></button>
+</form>
+</aside>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1680}}'>
+const I = {"sparkle": "M199,125.31l-49.88-18.39L130.69,57a19.92,19.92,0,0,0-37.38,0L74.92,106.92,25,125.31a19.92,19.92,0,0,0,0,37.38l49.88,18.39L93.31,231a19.92,19.92,0,0,0,37.38,0l18.39-49.88L199,162.69a19.92,19.92,0,0,0,0-37.38Zm-63.38,35.16a12,12,0,0,0-7.11,7.11L112,212.28l-16.47-44.7a12,12,0,0,0-7.11-7.11L43.72,144l44.7-16.47a12,12,0,0,0,7.11-7.11L112,75.72l16.47,44.7a12,12,0,0,0,7.11,7.11L180.28,144ZM140,40a12,12,0,0,1,12-12h12V16a12,12,0,0,1,24,0V28h12a12,12,0,0,1,0,24H188V64a12,12,0,0,1-24,0V52H152A12,12,0,0,1,140,40ZM252,88a12,12,0,0,1-12,12h-4v4a12,12,0,0,1-24,0v-4h-4a12,12,0,0,1,0-24h4V72a12,12,0,0,1,24,0v4h4A12,12,0,0,1,252,88Z", "shield-check": "M208,36H48A20,20,0,0,0,28,56v56c0,54.29,26.32,87.22,48.4,105.29,23.71,19.39,47.44,26,48.44,26.29a12.1,12.1,0,0,0,6.32,0c1-.28,24.73-6.9,48.44-26.29,22.08-18.07,48.4-51,48.4-105.29V56A20,20,0,0,0,208,36Zm-4,76c0,35.71-13.09,64.69-38.91,86.15A126.28,126.28,0,0,1,128,219.38a126.14,126.14,0,0,1-37.09-21.23C65.09,176.69,52,147.71,52,112V60H204ZM79.51,144.49a12,12,0,1,1,17-17L112,143l47.51-47.52a12,12,0,0,1,17,17l-56,56a12,12,0,0,1-17,0Z", "squares-four": "M100,36H56A20,20,0,0,0,36,56v44a20,20,0,0,0,20,20h44a20,20,0,0,0,20-20V56A20,20,0,0,0,100,36ZM96,96H60V60H96ZM200,36H156a20,20,0,0,0-20,20v44a20,20,0,0,0,20,20h44a20,20,0,0,0,20-20V56A20,20,0,0,0,200,36Zm-4,60H160V60h36Zm-96,40H56a20,20,0,0,0-20,20v44a20,20,0,0,0,20,20h44a20,20,0,0,0,20-20V156A20,20,0,0,0,100,136Zm-4,60H60V160H96Zm104-60H156a20,20,0,0,0-20,20v44a20,20,0,0,0,20,20h44a20,20,0,0,0,20-20V156A20,20,0,0,0,200,136Zm-4,60H160V160h36Z", "star": "M243,96a20.33,20.33,0,0,0-17.74-14l-56.59-4.57L146.83,24.62a20.36,20.36,0,0,0-37.66,0L87.35,77.44,30.76,82A20.45,20.45,0,0,0,19.1,117.88l43.18,37.24-13.2,55.7A20.37,20.37,0,0,0,79.57,233L128,203.19,176.43,233a20.39,20.39,0,0,0,30.49-22.15l-13.2-55.7,43.18-37.24A20.43,20.43,0,0,0,243,96ZM172.53,141.7a12,12,0,0,0-3.84,11.86L181.58,208l-47.29-29.08a12,12,0,0,0-12.58,0L74.42,208l12.89-54.4a12,12,0,0,0-3.84-11.86L41.2,105.24l55.4-4.47a12,12,0,0,0,10.13-7.38L128,41.89l21.27,51.5a12,12,0,0,0,10.13,7.38l55.4,4.47Z", "chat-circle-dots": "M120,128a16,16,0,1,1-16-16A16,16,0,0,1,120,128Zm32-16a16,16,0,1,0,16,16A16,16,0,0,0,152,112Zm84,16A108,108,0,0,1,78.77,224.15L46.34,235A20,20,0,0,1,21,209.66l10.81-32.43A108,108,0,1,1,236,128Zm-24,0A84,84,0,1,0,55.27,170.06a12,12,0,0,1,1,9.81l-9.93,29.79,29.79-9.93a12.1,12.1,0,0,1,3.8-.62,12,12,0,0,1,6,1.62A84,84,0,0,0,212,128Z", "calendar-check": "M208,28H188V24a12,12,0,0,0-24,0v4H92V24a12,12,0,0,0-24,0v4H48A20,20,0,0,0,28,48V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V48A20,20,0,0,0,208,28ZM68,52a12,12,0,0,0,24,0h72a12,12,0,0,0,24,0h16V76H52V52ZM52,204V100H204V204Zm120.49-84.49a12,12,0,0,1,0,17l-48,48a12,12,0,0,1-17,0l-24-24a12,12,0,0,1,17-17L116,159l39.51-39.52A12,12,0,0,1,172.49,119.51Z", "x-circle": "M168.49,104.49,145,128l23.52,23.51a12,12,0,0,1-17,17L128,145l-23.51,23.52a12,12,0,0,1-17-17L111,128,87.51,104.49a12,12,0,0,1,17-17L128,111l23.51-23.52a12,12,0,0,1,17,17ZM236,128A108,108,0,1,1,128,20,108.12,108.12,0,0,1,236,128Zm-24,0a84,84,0,1,0-84,84A84.09,84.09,0,0,0,212,128Z", "calendar-plus": "M208,28H188V24a12,12,0,0,0-24,0v4H92V24a12,12,0,0,0-24,0v4H48A20,20,0,0,0,28,48V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V48A20,20,0,0,0,208,28ZM68,52a12,12,0,0,0,24,0h72a12,12,0,0,0,24,0h16V76H52V52ZM52,204V100H204V204Zm112-52a12,12,0,0,1-12,12H140v12a12,12,0,0,1-24,0V164H104a12,12,0,0,1,0-24h12V128a12,12,0,0,1,24,0v12h12A12,12,0,0,1,164,152Z"};
+const AI = { field: 'Applied AI', color: '#E9A23B', tint: '#FAE6CC', icon: I.sparkle };
+const CY = { field: 'Cybersecurity', color: '#6C9BF2', tint: '#DDE8FD', icon: I['shield-check'] };
+const EV = [
+  { id: 'agent', ...CY, title: 'Agent Identity with an AI Gateway', when: 'Thu 14 Jan, 18:00', where: 'Online', price: 'Free', verdict: 'Good fit.', why: 'AI and security in one evening, and your Thursday is free.', url: 'https://hamitaperim.com/m/2027-01-14-meetup-317834960', source: 'Hamitaperim' },
+  { id: 'cloud', ...CY, title: 'Cloud Security & AI Research Meetup', when: 'Mon 4 Jan, 18:00', where: 'Akamai, Tel Aviv', price: 'Sold out, waitlist open', verdict: 'Good fit, wrong night.', why: 'You have class on Mondays. An online talk on how agents log in runs Thu 21 Jan at 18:00.', url: 'https://hamitaperim.com/m/2027-01-04-akamai-cloud-security-ai-research', source: 'Hamitaperim' },
+  { id: 'cybertech', ...CY, title: 'Cybertech Global Tel Aviv', when: '25 to 27 Jan', where: 'Expo Tel Aviv', price: 'Student pass ₪1,200 until 10 Jan', verdict: 'I need one thing.', why: 'It’s the big one, with a big price. What’s the most you’d pay for an event?', url: 'https://www.cybertechisrael.com/registration', source: 'Cybertech' },
+  { id: 'deep', ...AI, title: 'Deep Agent', when: 'Thu 18 Feb', where: 'See the event page', price: 'No student price listed', verdict: 'Not sure they take students.', why: 'They ask for a relevant role. I wrote two lines you can paste into their contact form.', url: 'https://deep-agent-2027.events.co.il/home', source: 'People and Computers' },
+  { id: 'wild', ...AI, title: 'Agentic AI in the Wild: Software Factory Engineering', when: 'Wed 6 Jan, 17:30', where: 'Microsoft Reactor, Tel Aviv', price: 'Free', verdict: 'Good fit.', why: 'You approved this one. Register on their page, the hold alone won’t get you in.', url: 'https://polak.short.gy/agentic-ai-in-the-wild-software-factory-engineer', source: 'Outside the Box' },
+  { id: 'ciso', ...CY, title: 'איך מוכרים סייבר לארגונים גדולים ומה לומדים בדרך?', when: 'Thu 21 Jan, 10:00', where: 'Online, on Zoom', price: 'Price not listed', verdict: 'Skip this one.', why: 'It’s about selling security to CISOs. You want to learn it, not pitch it.', url: 'https://hamitaperim.com/m/2027-01-21-enterprise-cyber-sales-ciso', source: 'Hamitaperim' }
+];
+const START = { agent: 'worth', cloud: 'worth', cybertech: 'ask', deep: 'ask', wild: 'saved', ciso: 'skipped' };
+const QA = [
+  ['Which one suits a beginner?', 'Start with Agentic AI in the Wild on 6 January. It’s free and in person. Agent Identity on the 14th sounds more technical, so read up on logins first.'],
+  ['מה יש לי ביום חמישי?', 'ב-14 בינואר ב-18:00 יש Agent Identity with an AI Gateway, אונליין ובחינם. הערב שלך פנוי. לשמור לך את התאריך?']
+];
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { st: { ...START }, note: {}, filter: 'all', draft: '', asked: [], msgs: [
+      { me: false, t: 'Hi Noa. I went through this week’s events so you don’t have to.' },
+      { me: true, t: 'Why did you skip the CISO one?' },
+      { me: false, t: 'It’s for people who sell to CISOs, and you’d sit there feeling lost. Thursday the 14th fits you better.' }
+    ] };
+  }
+  set(id, s, note) { this.setState((o) => ({ st: { ...o.st, [id]: s }, note: { ...o.note, [id]: note } })); }
+  say(q, a) { this.setState((o) => ({ draft: '', msgs: [...o.msgs, { me: true, t: q }, { me: false, t: a }] })); }
+  renderVals() {
+    const { st, note, filter, msgs, draft, asked } = this.state;
+    const ink = '#1E293B', w = '#FFFFFF';
+    const n = (s) => EV.filter((e) => st[e.id] === s).length;
+    const act = (label, go, main) => ({ label, go, bg: main ? ink : w, fg: main ? w : ink });
+    const acts = (e) => {
+      const s = st[e.id], set = (x, m) => () => this.set(e.id, x, m);
+      if (s !== START[e.id]) return [act('Undo', set(START[e.id]))];
+      if (e.id === 'cloud') return [act('Take the Thursday talk', set('saved', 'You took Thu 21 Jan at 18:00, online: Crossing the Divide.'), true), act('Skip', set('skipped'))];
+      if (e.id === 'cybertech') return [act('₪100', set('skipped', 'The pass costs ₪1,200. I’ll stop showing events over ₪100.')), act('₪500', set('skipped', 'The pass costs ₪1,200. I’ll stop showing events over ₪500.')), act('₪1,500', set('worth', 'It’s within budget and the price goes up after 10 January.'))];
+      if (e.id === 'deep') return [act('Copy the message', set('saved', 'The message is ready to paste. I’ll watch for their answer.'), true), act('Skip', set('skipped'))];
+      if (e.id === 'ciso') return [act('Bring it back', set('worth', 'Fine, your call. It’s back on the list.'))];
+      return [];
+    };
+    const cards = EV.filter((e) => filter === 'all' || st[e.id] === filter).map((e) => {
+      const s = st[e.id], a = acts(e), moved = note[e.id];
+      const stamp = s === 'saved' ? (e.id === 'deep' ? 'Message ready' : 'Saved') : s === 'skipped' ? 'Skipped' : '';
+      return { ...e, acts: a, hasActs: a.length > 0, stamp, open: !stamp, stampColor: s === 'saved' ? '#15703F' : '#B4232A',
+        verdict: moved ? 'Done.' : e.verdict, why: moved || e.why };
+    });
+    const F = [['all', 'All', I['squares-four'], EV.length], ['worth', 'Worth your time', I.star, n('worth')], ['ask', 'Needs an answer', I['chat-circle-dots'], n('ask')], ['saved', 'Saved', I['calendar-check'], n('saved')], ['skipped', 'Skipped', I['x-circle'], n('skipped')]];
+    const s = st.agent, ok = s === 'saved';
+    return {
+      cards, empty: !cards.length, draft,
+      headline: s === 'worth' ? 'I checked 6 events. This one needs your yes.' : ok ? 'Thursday the 14th is yours.' : 'Okay, not that one.',
+      box: {
+        pending: s === 'worth', done: s !== 'worth', icon: ok ? I['calendar-check'] : s === 'skipped' ? I['x-circle'] : I['calendar-plus'],
+        title: s === 'worth' ? 'Save “Agent Identity with an AI Gateway”?' : ok ? 'Saved in the demo calendar' : 'Nothing was added',
+        text: s === 'worth' ? 'I’ll add a hold to your calendar for Thursday 14 January at 18:00, with the registration link. The page gives no end time, so I’d block 2 hours.' : ok ? 'Thursday 14 January, 18:00 to 20:00. You still need to register on the event page.' : 'I moved it to Skipped and won’t bring it up again unless something changes.',
+        approve: () => this.set('agent', 'saved', 'It’s in your calendar. Now register on the event page.'), cancel: () => this.set('agent', 'skipped', 'You said no. I won’t bring it up again.'), undo: () => this.set('agent', 'worth')
+      },
+      filters: F.map(([k, label, icon, c]) => ({ label, icon, n: c, on: filter === k, pick: () => this.setState({ filter: k }), bg: filter === k ? ink : w, fg: filter === k ? w : ink, shadow: filter === k ? 'none' : '3px 4px 0 ' + ink })),
+      msgs: msgs.map((m) => ({ t: m.t, side: m.me ? 'flex-end' : 'flex-start', bg: m.me ? '#DDE8FD' : '#F9F7F2', radius: m.me ? '18px 18px 4px 18px' : '4px 18px 18px 18px' })),
+      asks: QA.filter((q) => !asked.includes(q[0])).map(([t, a]) => ({ t, go: () => { this.setState({ asked: [...asked, t] }); this.say(t, a); } })),
+      type: (e) => this.setState({ draft: e.target.value }),
+      send: (e) => { e.preventDefault(); const q = draft.trim(); if (q) this.say(q, 'This screen is still a design, so I can’t look that up yet. Try one of the suggested questions.'); }
+    };
+  }
+}
+</script>
+</body>
+</html>
