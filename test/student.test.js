@@ -18,7 +18,7 @@ function load({ settings = {}, gemini } = {}) {
   const context = vm.createContext({
     PropertiesService: { getScriptProperties: () => store(settings), getUserProperties: () => store(world.user) },
     LockService: { getUserLock: () => lock },
-    Utilities: { formatDate: () => '2026-12-27' },
+    Utilities: { formatDate: () => '2026-12-27', sleep() {} },
     Sheets: { Spreadsheets: {
       create: () => { world.files.s1 = { trashed: false, webViewLink: 'https://sheet' }; return { spreadsheetId: 's1' }; },
       Values: {
@@ -42,7 +42,8 @@ function load({ settings = {}, gemini } = {}) {
     },
     UrlFetchApp: { fetch: (url, options) => {
       world.requests.push({ url, options });
-      return { getResponseCode: () => gemini.status, getContentText: () => JSON.stringify(gemini.body || {}) };
+      const reply = Array.isArray(gemini) ? gemini[world.requests.length - 1] : gemini;
+      return { getResponseCode: () => reply.status, getContentText: () => JSON.stringify(reply.body || {}) };
     } },
   });
   vm.runInContext(CODE, context);
@@ -109,4 +110,16 @@ test('a student gets five Gemini checks a day', () => {
   for (let i = 0; i < 5; i++) app.checkGemini();
   assert.throws(() => app.checkGemini(), /5 Gemini checks/);
   assert.strictEqual(world.requests.length, 5);
+});
+
+test('an overloaded Gemini is retried twice, the last time with the backup model', () => {
+  const settings = { GEMINI_API_KEY: 'test-key' };
+  const busy = { status: 503 };
+  const saved = load({ settings, gemini: [busy, busy, answer('ask')] });
+  assert.match(saved.app.checkGemini(), /^gemini-3.5-flash-lite chose "ask"/);
+
+  const failed = load({ settings, gemini: busy });
+  assert.throws(() => failed.app.checkGemini(), /overloaded/);
+  assert.strictEqual(failed.world.requests.length, 3);
+  assert.deepStrictEqual(failed.world.user, {});
 });

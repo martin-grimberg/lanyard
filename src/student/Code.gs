@@ -7,6 +7,8 @@
  */
 
 const DEFAULT_MODEL = 'gemini-3.8-flash';
+const BACKUP_MODEL = 'gemini-3.5-flash-lite';
+const RETRY_WAIT_MS = 2000;
 const GEMINI_CHECKS_PER_DAY = 5;
 const SHEET_ID_KEY = 'SHEET_ID';
 const LOG_RANGE = 'Log!A:C';
@@ -98,28 +100,42 @@ function checkGemini() {
   const settings = PropertiesService.getScriptProperties();
   const key = settings.getProperty('GEMINI_API_KEY');
   if (!key) throw new Error('GEMINI_API_KEY is not set in Script properties yet.');
-  countGeminiCheck_();
-
-  const model = settings.getProperty('GEMINI_MODEL') || DEFAULT_MODEL;
+  const count = geminiChecksToday_();
+  const main = settings.getProperty('GEMINI_MODEL') || DEFAULT_MODEL;
   const started = Date.now();
-  const response = UrlFetchApp.fetch(
-    'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent',
-    {
-      method: 'post',
-      contentType: 'application/json',
-      headers: { 'x-goog-api-key': key },
-      muteHttpExceptions: true,
-      payload: JSON.stringify(geminiTestRequest_()),
-    }
-  );
+  const { model, response } = askGemini_(key, [main, main, BACKUP_MODEL]);
   const status = response.getResponseCode();
   if (status === 429) throw new Error('Gemini says the free limit is used up for now (429).');
+  if (status === 503) throw new Error('Gemini is overloaded right now (503). Try again in a few minutes.');
   if (status !== 200) throw new Error('Gemini answered with error ' + status + '.');
+  count.add();
 
   const path = chosenPath_(JSON.parse(response.getContentText()));
   if (!path) throw new Error('Gemini answered without choosing a path.');
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
   return model + ' chose "' + path + '" in ' + seconds + ' seconds.';
+}
+
+/** Tries each model in turn, moving on only when Gemini is overloaded. */
+function askGemini_(key, models) {
+  let response;
+  let model;
+  for (let i = 0; i < models.length; i++) {
+    if (i > 0) Utilities.sleep(RETRY_WAIT_MS * i);
+    model = models[i];
+    response = UrlFetchApp.fetch(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent',
+      {
+        method: 'post',
+        contentType: 'application/json',
+        headers: { 'x-goog-api-key': key },
+        muteHttpExceptions: true,
+        payload: JSON.stringify(geminiTestRequest_()),
+      }
+    );
+    if (response.getResponseCode() !== 503) break;
+  }
+  return { model, response };
 }
 
 /** Stops the timers and moves the student's sheet to their Drive bin. */
@@ -167,21 +183,15 @@ function chosenPath_(body) {
   return ['skip', 'ask', 'save', 'write', 'alternative'].includes(path) ? path : '';
 }
 
-/** Keeps one student from using up the free limit everyone shares. */
-function countGeminiCheck_() {
-  const lock = LockService.getUserLock();
-  lock.waitLock(10000);
-  try {
-    const properties = PropertiesService.getUserProperties();
-    const name = 'GEMINI_' + Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd');
-    const used = Number(properties.getProperty(name) || 0);
-    if (used >= GEMINI_CHECKS_PER_DAY) {
-      throw new Error('You have used your ' + GEMINI_CHECKS_PER_DAY + ' Gemini checks for today.');
-    }
-    properties.setProperty(name, String(used + 1));
-  } finally {
-    lock.releaseLock();
+/** Keeps one student from using up the free limit everyone shares. Only answers count. */
+function geminiChecksToday_() {
+  const properties = PropertiesService.getUserProperties();
+  const name = 'GEMINI_' + Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd');
+  const used = Number(properties.getProperty(name) || 0);
+  if (used >= GEMINI_CHECKS_PER_DAY) {
+    throw new Error('You have used your ' + GEMINI_CHECKS_PER_DAY + ' Gemini checks for today.');
   }
+  return { add: () => properties.setProperty(name, String(used + 1)) };
 }
 
 /** Link to the student's sheet, or '' when there is none or it was binned. */

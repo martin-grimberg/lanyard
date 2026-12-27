@@ -48,3 +48,4 @@ Gemini free limit: not checked yet.
 ## Found while testing
 
 - The Calendar check reads only the main calendar. Students often keep classes in a separate one, so the clash check in phase 3 must let them choose which calendars count. This needs one more permission, `calendar.calendarlist.readonly`.
+- Gemini answered 503 (overloaded) on the first try with `gemini-3.8-flash`. The app now retries twice, the second time with `gemini-3.5-flash-lite`, and failed tries don't use up a student's daily checks.

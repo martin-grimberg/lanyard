@@ -22,6 +22,7 @@ Updated during the build.
 | Mistake | How it was found | Fix |
 | --- | --- | --- |
 | The PRD promised that a second deployment would have no access to Calendar or Gmail. That deployment would run as the owner with the owner's permissions. | While planning the permissions for phase 1 | Two separate projects, and a test that fails if the guest demo asks for any permission |
+| The first Gemini check gave up on the first error, although the project rules allow 2 retries. | Gemini answered 503 (overloaded) in the first real test | Two retries, the last one with a backup model |
 
 ## Agent runs
 
