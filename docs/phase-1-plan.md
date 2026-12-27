@@ -1,0 +1,46 @@
+# Phase 1 plan: accounts and connection checks
+
+Goal: find out whether the riskiest parts of the PRD work before building on them. No product features yet.
+
+## Questions to answer
+
+| Question | How it is checked | Passes when |
+| --- | --- | --- |
+| Can a second Google account sign in? | Someone else opens the student app link | The page shows their email and their own empty log |
+| Does the app use each student's own data? | Both accounts run the Private sheet check | Each one finds a different sheet in their own Drive |
+| Does a timer run with the page closed? | Daily check adds a test run after about a minute | "test check" appears in the log of both accounts |
+| Does the real daily timer run? | Leave it on overnight | "daily check" appears the next morning, around 08:00 |
+| Does Gemini choose a path through a tool call? | Gemini check | It returns one of the five paths |
+| What is the free Gemini limit? | Read it at aistudio.google.com/rate-limit | The number is written below |
+| Does the guest demo open without sign-in? | Open its link in a private window | The server check passes |
+
+## Design choices
+
+- **Two Apps Script projects.** The guest demo runs as its owner. If it shared a project with the student app, it would also share the owner's Calendar and Gmail permissions.
+- **Narrow permissions.** `drive.file` reaches only files the app created. Free or busy times come without event titles.
+- **No calendar or email changes in this phase.** The checks only read.
+- **Five Gemini checks a day per student**, because the free limit is shared by everyone.
+
+## Main risk
+
+Gmail access is a permission Google restricts. Users will see an "unverified app" warning, and since mid-2026 some developers have reported a harder "This app is blocked" screen on new projects ([July](https://groups.google.com/g/google-apps-script-community/c/noQh-res_YI), [October](https://discuss.google.dev/t/default-apps-script-authorization-blocked-while-an-existing-script-under-the-same-owner-continues-to-run/406956)). Neither report has a confirmed fix.
+
+If that happens:
+
+1. Link the script to a standard Google Cloud project and set its consent screen to production, unverified.
+2. If Gmail is what triggers it, remove the Gmail permissions. Students would open a prefilled email themselves, and paste a confirmation into the chat.
+
+## Results
+
+| Check | Owner account | Second account |
+| --- | --- | --- |
+| Sign-in | | |
+| Calendar | | |
+| Gmail | | |
+| Private sheet | | |
+| Test timer | | |
+| Daily timer | | |
+| Gemini | | |
+| Guest demo | | |
+
+Gemini free limit: not checked yet.

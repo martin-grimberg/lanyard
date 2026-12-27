@@ -8,6 +8,7 @@ Updated during the build.
 | --- | --- | --- |
 | Dec 27, 2026 | One link with Google sign-in, plus a guest demo, instead of a copy each classmate installs | Classmates can use it immediately |
 | Dec 27, 2026 | Named the app Lanyard and gave it a badge design | Every event becomes a badge, so the name, layout and stamps share one idea |
+| Dec 27, 2026 | The guest demo is a separate Apps Script project, not a second deployment | Deployments of one project share the same permissions |
 
 ## Design decisions
 
@@ -18,7 +19,9 @@ Updated during the build.
 
 ## Claude Code mistakes and fixes
 
-None recorded yet. The build has not started.
+| Mistake | How it was found | Fix |
+| --- | --- | --- |
+| The PRD promised that a second deployment would have no access to Calendar or Gmail. That deployment would run as the owner with the owner's permissions. | While planning the permissions for phase 1 | Two separate projects, and a test that fails if the guest demo asks for any permission |
 
 ## Agent runs
 

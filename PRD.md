@@ -168,7 +168,7 @@ One shared catalogue of public events feeds the guest demo and every signed-in s
 
 **Two ways to use it**
 
-- **Guest demo:** opens from a link without signing in and uses fictional students. It is a separate deployment with no access to anyone’s Calendar or Gmail. The agent saves holds and drafts in a demo sheet, and visitors can add an event to their own calendar with a link.
+- **Guest demo:** opens from a link without signing in and uses fictional students. It is a separate Apps Script project with no access to anyone’s Calendar or Gmail. The agent saves holds and drafts in a demo sheet, and visitors can add an event to their own calendar with a link.
 - **Google sign-in:** any student opens the same link, signs in and approves access to their own Calendar and Gmail. Nothing is installed. Profile and decisions are saved in a private sheet in their own Google Drive, and only the text described under Data and memory goes to Gemini.
 
 **Event sources**

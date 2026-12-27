@@ -6,10 +6,12 @@ For each event, Lanyard picks one of five paths: skip it, ask the student a ques
 
 ## Status
 
-Planning and design are done. The app is not built yet.
+Phase 1: checking sign-in, permissions, timers and Gemini before building features.
 
 - [PRD.md](PRD.md): what it does, how it decides and the build plan
 - [PROCESS.md](PROCESS.md): plan, decisions, mistakes and tests, updated during the build
+- [docs/phase-1-plan.md](docs/phase-1-plan.md): what phase 1 checks, and its results
+- [docs/setup.md](docs/setup.md): how to set up and deploy the app
 - [design/main-screen.dc.html](design/main-screen.dc.html): source of the main screen design
 
 ## Stack
