@@ -41,12 +41,18 @@ If that happens:
 | Test timer | Passed, Dec 27 | |
 | Daily timer | | |
 | Gemini | Passed, Dec 27, with the backup model after 2 overloaded tries | |
-| Guest demo | | |
+| Guest demo | Passed, Dec 27, in a private window without sign-in | Not needed |
 
-Gemini free limit: not checked yet.
+Gemini free limits, read in AI Studio on Dec 27. They apply to the whole Google Cloud project, so every student shares them:
+
+| Model | Requests a minute | Tokens a minute | Requests a day |
+| --- | --- | --- | --- |
+| Gemini 3.5 Flash-Lite (main) | 15 | 250,000 | 500 |
+| Gemini 3.8 Flash (backup) | 5 | 250,000 | 20 |
 
 ## Found while testing
 
 - The Calendar check reads only the main calendar. Students often keep classes in a separate one, so the clash check in phase 3 must let them choose which calendars count. This needs one more permission, `calendar.calendarlist.readonly`.
 - Gemini answered 503 (overloaded) on the first try with `gemini-3.8-flash`. The app now retries twice, the second time with `gemini-3.5-flash-lite`, and failed tries don't use up a student's daily checks.
 - With the retries, `gemini-3.5-flash-lite` chose "ask" as expected, but the whole check took 19.7 seconds because `gemini-3.8-flash` was tried twice first. The lighter model is now the first choice and the other one is the backup. The 10 test cases in phase 4 will show whether its decisions are good enough.
+- The PRD limits (30 messages a day, up to 6 steps each) would let one student use 180 of the 500 shared daily requests. Phase 2 needs a daily cap on Gemini requests per student, several events judged in one request, and a clear message when the shared limit runs out.
