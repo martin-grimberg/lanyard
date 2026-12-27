@@ -270,30 +270,30 @@ Each result is checked in Calendar, Gmail or the sheet, and key cases run 3 time
 
 ## Build plan
 
-The guidance talk is on Sunday, January 3, and needs at least two working components, so chat and a first agent come first.
+The guidance talk is on Sunday, January 10, and the class presentation is on Sunday, January 17. The whole agent should work by the talk, which leaves a week for feedback, tests and rehearsal.
 
 | Dates | Phase |
 | --- | --- |
-| Dec 27 to 28 | Accounts and Plan Mode |
-| Dec 29 to 30 | Catalogue, profile and chat |
+| Dec 27 | Accounts and Plan Mode (done) |
+| Dec 28 to 30 | Catalogue, profile and chat |
 | Dec 31 to Jan 2 | First agent and calendar |
-| **Jan 3** | **Guidance talk** |
-| Jan 4 to 6 | All five agent paths |
-| Jan 7 to 10 | Email, automation, memory |
+| Jan 3 to 5 | All five agent paths |
+| Jan 6 to 9 | Email, automation, memory |
+| **Jan 10** | **Guidance talk** |
 | Jan 11 to 13 | Tests with classmates |
-| Jan 14 to 16 | PROCESS.md and PDF |
-| Jan 17 to 18 | Demo rehearsal and buffer |
+| Jan 14 to 16 | PROCESS.md, PDF and rehearsal |
+| **Jan 17** | **Class presentation** |
 | **Jan 19** | **Submission deadline** |
 
 **Each phase is done when**
 
 1. **Accounts and Plan Mode:** a second Google account can sign in and run its own daily check, the guest demo opens without signing in, and Gemini’s free limit is known.
 2. **Catalogue, profile and chat:** 20 real events are loaded, and R1 and R2 pass.
-3. **First agent and calendar:** R4 and R5 pass, and the agent can skip, ask or save a date. This is the version shown at the guidance talk.
-4. **All five agent paths:** R3 passes, and feedback from the guidance talk is in the plan.
-5. **Email, automation, memory:** R6 to R12 pass.
-6. **Tests with classmates:** all 10 test cases have a recorded result, and 3 classmates have signed in.
+3. **First agent and calendar:** R4 and R5 pass, and the agent can skip, ask or save a date.
+4. **All five agent paths:** R3 passes.
+5. **Email, automation, memory:** R6 to R12 pass. This is the version shown at the guidance talk.
+6. **Tests with classmates:** feedback from the guidance talk is in the plan, all 10 test cases have a recorded result, and 3 classmates have signed in.
 7. **PROCESS.md and PDF:** two agent runs, three tests, eight concepts and the reflection are written.
-8. **Demo rehearsal and buffer:** the demo fits in 7 minutes without slides, and the lecturer has access to the repository.
+8. **Demo rehearsal:** the demo fits in 7 minutes without slides, and the lecturer has access to the repository.
 
 PROCESS.md is updated during the build, including Claude Code mistakes and how they were fixed.
