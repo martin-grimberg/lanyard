@@ -6,7 +6,7 @@ For each event, Lanyard picks one of five paths: skip it, ask the student a ques
 
 ## Status
 
-Phase 1: checking sign-in, permissions, timers and Gemini before building features.
+Phase 1 is done: sign-in, permissions, timers and Gemini work with real Google accounts. Next is phase 2: event catalogue, profile and chat.
 
 - [PRD.md](PRD.md): what it does, how it decides and the build plan
 - [PROCESS.md](PROCESS.md): plan, decisions, mistakes and tests, updated during the build

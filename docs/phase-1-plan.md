@@ -34,13 +34,13 @@ If that happens:
 
 | Check | Owner account | Second account |
 | --- | --- | --- |
-| Sign-in | Passed, Dec 27 | |
-| Calendar | Passed, Dec 27 | |
-| Gmail | Passed, Dec 27 | |
-| Private sheet | Passed, Dec 27 | |
-| Test timer | Passed, Dec 27 | |
-| Daily timer | | |
-| Gemini | Passed, Dec 27, with the backup model after 2 overloaded tries | |
+| Sign-in | Passed, Dec 27 | Works, reported by the owner, Dec 27 |
+| Calendar | Passed, Dec 27 | Works, reported by the owner, Dec 27 |
+| Gmail | Passed, Dec 27 | Works, reported by the owner, Dec 27 |
+| Private sheet | Passed, Dec 27 | Works, reported by the owner, Dec 27 |
+| Test timer | Passed, Dec 27 | Works, reported by the owner, Dec 27 |
+| Daily timer | Due Dec 28, around 08:00 | |
+| Gemini | Passed, Dec 27, with the backup model after 2 overloaded tries | Works, reported by the owner, Dec 27 |
 | Guest demo | Passed, Dec 27, in a private window without sign-in | Not needed |
 
 Gemini free limits, read in AI Studio on Dec 27. They apply to the whole Google Cloud project, so every student shares them:
