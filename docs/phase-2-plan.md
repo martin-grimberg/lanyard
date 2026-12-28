@@ -141,7 +141,7 @@ Checked on Dec 28 without Google: `npm test` passes, and both pages were tried i
 
 | Live check | Result |
 | --- | --- |
-| Catalogue read from both deployed projects | Not run yet |
+| Catalogue read from both deployed projects | Guest demo passed, Dec 28: all 12 events in the first student's fields load. Student app not run yet |
 | SOC question and follow-up, English and Hebrew | Not run yet |
 | Lanyard's voice, 3 English and 3 Hebrew replies | Not run yet |
 | Question the catalogue can't answer | Not run yet |
@@ -149,5 +149,5 @@ Checked on Dec 28 without Google: `npm test` passes, and both pages were tried i
 | 20 events loaded and checked | The 20 rows from the "Lanyard events" sheet pass the catalogue checks here, Dec 28. Reading them from the deployed app, and comparing the facts with the source pages, not done yet |
 | New profile, timed | Not run yet |
 | Full minute with `GEMINI_PER_MINUTE` set to 2 | Not run yet |
-| Second account, and guest link in a private window | Not run yet |
+| Second account, and guest link in a private window | Guest link passed, Dec 28, without sign-in. Second account not run yet |
 | Keyboard, 200% zoom, narrow window | Not run yet |
