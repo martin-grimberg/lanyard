@@ -38,6 +38,7 @@ Updated during the build.
 | Badges listed every unconfirmed column in one note, so a price seen in a listing looked the same as a missing one. | The owner explained how the sheet uses the column | Filled values carry a "not confirmed" label, empty ones are listed as unknown, and Gemini gets the two lists separately |
 | Asked for beginner events, Lanyard only said that no event states a level. Its instructions pushed honesty and never asked it to help anyway. | In the first live chat test, in English and Hebrew | It now says what's missing, then names up to three close events as its own opinion |
 | Asked "Which of those is online and free?", Lanyard listed six events, some from other fields, and called them free although the prices weren't confirmed. The unconfirmed details were in a separate list that the light model overlooked. | In the second live chat test | "(not confirmed)" now sits on the value itself, and the app tells Gemini which events the last reply was about, with a test for each |
+| An English question got a Hebrew reply that copied the Hebrew example sentence from the instructions. | In the third live chat test | The instructions now hold examples only in the language of the reply, with a test |
 
 ## Agent runs
 

@@ -22,12 +22,15 @@ test('one message makes one request and shows the event with its source', () => 
   assert.strictEqual(answer.left, 19);
 });
 
-test('the prompt carries Lanyard’s voice, with an example in each language', () => {
+test('the prompt carries Lanyard’s voice, with examples only in the reply’s language', () => {
   const { send, world } = chat();
-  send('Hi');
-  const prompt = world.requests[0].body.systemInstruction.parts[0].text;
+  const promptFor = (text) => { send(text); return world.requests.at(-1).body.systemInstruction.parts[0].text; };
+  const prompt = promptFor('Hi');
   for (const part of ['final-year student', 'friendly, direct and honest', 'short, everyday sentences', 'say so plainly',
-    'one to three closest events', 'You want to learn it, not pitch it', 'על זה אפשר לוותר']) assert.ok(prompt.includes(part), part);
+    'one to three closest events', 'You want to learn it, not pitch it']) assert.ok(prompt.includes(part), part);
+  assert.ok(!/[א-ת]|\{LANGUAGE\}/.test(prompt));
+  const hebrew = promptFor('מה יש החודש?');
+  assert.ok(hebrew.includes('על זה אפשר לוותר') && !hebrew.includes('You want to learn it'));
 });
 
 test('events Gemini makes up are dropped, and so are its links', () => {
@@ -35,6 +38,11 @@ test('events Gemini makes up are dropped, and so are its links', () => {
   const answer = send('What is on?');
   assert.deepStrictEqual([...answer.events.map((e) => e.id)], ['cybertech-2027']);
   assert.ok(!answer.reply.includes('evil.example'));
+});
+
+test('the event Gemini suggests first is shown first', () => {
+  const { send } = chat({ gemini: reply('Start with the second one.', ['cybertech-2027', 'agent-identity']) });
+  assert.deepStrictEqual([...send('What is on?').events.map((e) => e.id)], ['cybertech-2027', 'agent-identity']);
 });
 
 test('an event named in the reply gets its source even if Gemini forgot the id', () => {
