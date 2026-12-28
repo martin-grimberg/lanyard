@@ -27,7 +27,7 @@ test('the prompt carries Lanyard’s voice, with an example in each language', (
   send('Hi');
   const prompt = world.requests[0].body.systemInstruction.parts[0].text;
   for (const part of ['final-year student', 'friendly, direct and honest', 'short, everyday sentences', 'say so plainly',
-    'You want to learn it, not pitch it', 'על זה אפשר לוותר']) assert.ok(prompt.includes(part), part);
+    'one to three closest events', 'You want to learn it, not pitch it', 'על זה אפשר לוותר']) assert.ok(prompt.includes(part), part);
 });
 
 test('events Gemini makes up are dropped, and so are its links', () => {
