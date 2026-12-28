@@ -1,0 +1,3 @@
+id,title,fields,start_date,start_time,end_date,end_time,place,area,online,language,price_text,price_ils,registration_deadline,audience,level,status,unconfirmed,source_name,source_url,checked_on
+agent-identity,Agent Identity with an AI Gateway,cybersecurity,2027-01-14,18:00,,,,,TRUE,,Free,0,,,,confirmed,"end_time, language, level",Hamitaperim,https://hamitaperim.com/m/2027-01-14-meetup-317834960,2026-12-27
+cybertech-2027,Cybertech Global Tel Aviv,cybersecurity,2027-01-25,,2027-01-27,,Expo Tel Aviv,tel-aviv,FALSE,,"Student pass ₪1,200 until Jan 10, then ₪1,500",1200,,,,confirmed,"start_time, language, level",Cybertech,https://www.cybertechisrael.com/registration,2026-12-27
