@@ -211,9 +211,19 @@
 
   // Chat
 
+  /** Keeps each event name together, so a Hebrew name inside an English sentence (or the reverse) stays readable. */
+  function nameParts(text, titles) {
+    const title = titles.find((name) => text.includes(name));
+    if (!title) return text ? [text] : [];
+    const at = text.indexOf(title);
+    const rest = titles.filter((name) => name !== title);
+    return [...nameParts(text.slice(0, at), rest), make('bdi', '', title), ...nameParts(text.slice(at + title.length), titles)];
+  }
+
   function addMessage(from, text, events) {
     const message = make('div', 'message ' + from);
-    const words = make('div', '', text);
+    const words = make('div');
+    words.append(...nameParts(text, (events || []).map((item) => item.title)));
     words.dir = 'auto'; // Set on the text alone: an English label inside it would turn Hebrew left to right.
     message.append(make('span', 'hidden-label', from === 'student' ? 'You: ' : 'Lanyard: '), words);
     $('messages').append(message);
@@ -266,7 +276,8 @@
     }
     say($('chat-status'), answer.left !== null && answer.left <= 5 ? 'Answers left today: ' + answer.left + '.' : '');
     addMessage('lanyard', answer.reply, answer.events);
-    state.history = [...state.history, { from: 'student', text: state.pending }, { from: 'lanyard', text: answer.reply }].slice(-6);
+    state.history = [...state.history, { from: 'student', text: state.pending }, 
+      { from: 'lanyard', text: answer.reply, ids: answer.events.map((item) => item.id) }].slice(-6);
   }
 
   $('ask-form').onsubmit = (event) => { event.preventDefault(); ask($('ask').value.trim()); };

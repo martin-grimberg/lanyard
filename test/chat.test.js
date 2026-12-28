@@ -125,6 +125,18 @@ test('Gemini is told which details are unconfirmed and which are unknown', () =>
   send('Is it free?');
   const data = world.requests[0].body.contents.at(-1).parts[0].text;
   const [event] = JSON.parse(data.split('EVENTS: ')[1]);
-  assert.deepStrictEqual(event.not_confirmed, ['price', 'exact price']);
-  assert.deepStrictEqual(event.unknown, ['end time', 'language', 'level']);
+  assert.strictEqual(event.price, 'Free (not confirmed)');
+  assert.strictEqual(event.when, 'Thu 14 Jan 2027, 18:00');
+  assert.strictEqual(event.level, 'unknown');
+});
+
+test('a follow-up tells Gemini which events the last reply was about', () => {
+  const { send, world } = chat();
+  const mentioned = () => /LAST_MENTIONED: (.*)/.exec(world.requests.at(-1).body.contents.at(-1).parts[0].text)[1];
+  send('Is it free?');
+  assert.strictEqual(mentioned(), '[]');
+  send('Is it free?', [
+    { from: 'student', text: 'What is on?' }, { from: 'lanyard', text: 'Try this.', ids: ['agent-identity', 'made-up'] },
+  ]);
+  assert.strictEqual(mentioned(), '["Agent Identity with an AI Gateway"]');
 });

@@ -34,10 +34,15 @@ Four examples of the voice. They show style only, never facts:
 RULES
 - Use only facts from EVENTS. If the answer isn't there, say you don't know and set knows to false.
 - EVENTS holds every upcoming event in this student's chosen fields. If nothing fits, say so.
-- not_confirmed lists details seen in a listing or inferred, but not confirmed by the organizer. Whenever you mention one,
-  say it isn't confirmed.
-- unknown lists details nobody has found yet. If asked about one, say you don't know.
-- An empty level or audience means the page doesn't say. Don't call such an event beginner-friendly as a fact.
+- A detail marked "(not confirmed)" was seen in a listing or inferred, not confirmed by the organizer. Whenever you mention
+  one, say so: "listed as free, but the organizer hasn't confirmed it".
+- "unknown" means nobody has found that detail yet. If asked about it, say you don't know. Don't call an event with an
+  unknown level beginner-friendly as a fact.
+- LAST_MENTIONED holds the events from your previous reply. "It", "that one" and "those" mean these events, so answer about
+  them only. If it's empty and you can't tell which events are meant, ask.
+- Name at most three events in one reply. If more fit, say how many and pick the best ones.
+- Say something about "the others" or "most of them" only if it's true for each one. An unknown audience is not an
+  audience of experts.
 - Judge fit from the topic, audience, language, area and price. If the audience is clearly not this student, such as
   executives or people in certain jobs, don't suggest the event, or say what the catch is.
 - Keep event names exactly as written, in their original language.
@@ -92,18 +97,26 @@ function chatRequest_(text, history, profile, events, hebrew) {
     areas: names(profile.areas, OPTIONS.areas),
     languages: names(profile.languages, OPTIONS.languages),
   };
-  const facts = events.map((event) => ({
-    id: event.id, title: event.title, when: event.when, place: event.place, area: event.area, online: event.online,
-    language: event.language, price: event.price, register_by: event.deadline, audience: event.audience, level: event.level,
-    registration: event.status, fields: names(event.fields, OPTIONS.fields), 
-    not_confirmed: event.unconfirmed.map((name) => COLUMN_LABELS[name]), unknown: event.unknown,
-  }));
+  const facts = events.map((event) => {
+    // The mark sits on the value itself: a small model overlooks a separate list of unconfirmed details.
+    const fact = (value, ...columns) => (!value ? 'unknown'
+      : value + (columns.some((name) => event.unconfirmed.includes(name)) ? ' (not confirmed)' : ''));
+    return {
+      id: event.id, title: event.title, when: fact(event.when, 'start_date', 'start_time', 'end_date', 'end_time'),
+      place: fact(event.place, 'place'), area: fact(event.area, 'area'),
+      online: fact(event.online ? 'yes' : 'no', 'online'), language: fact(event.language, 'language'),
+      price: fact(event.price, 'price_text', 'price_ils'), register_by: fact(event.deadline, 'registration_deadline'),
+      audience: fact(event.audience, 'audience'), level: fact(event.level, 'level'),
+      registration: fact(event.status, 'status'), fields: names(event.fields, OPTIONS.fields),
+    };
+  });
   return {
     systemInstruction: { parts: [{ text: CHAT_PROMPT }] },
     contents: [...cleanHistory_(history), {
       role: 'user',
       parts: [
-        { text: 'TODAY: ' + dayText_(today_()) + '\nPROFILE: ' + JSON.stringify(student) + '\nEVENTS: ' + JSON.stringify(facts) },
+        { text: 'TODAY: ' + dayText_(today_()) + '\nPROFILE: ' + JSON.stringify(student) +
+          '\nLAST_MENTIONED: ' + JSON.stringify(lastMentioned_(history, events)) + '\nEVENTS: ' + JSON.stringify(facts) },
         { text: 'STUDENT MESSAGE (reply in ' + (hebrew ? 'Hebrew' : 'English') + '): ' + removeContacts_(text) },
       ],
     }],
@@ -146,6 +159,13 @@ function cleanHistory_(history) {
     }));
   while (turns.length && turns[0].role === 'model') turns.shift();
   return turns;
+}
+
+/** Titles of the events under Lanyard's previous reply. The page sends ids, and only ids that exist count. */
+function lastMentioned_(history, events) {
+  const last = (Array.isArray(history) ? history : []).filter((turn) => turn && turn.from === 'lanyard').pop();
+  const ids = last && Array.isArray(last.ids) ? last.ids : [];
+  return events.filter((event) => ids.includes(event.id)).map((event) => event.title);
 }
 
 /** Takes out email addresses, phone numbers and 9-digit ID numbers before anything goes to Gemini. */
