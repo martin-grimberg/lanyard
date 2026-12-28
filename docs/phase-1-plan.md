@@ -39,7 +39,7 @@ If that happens:
 | Gmail | Passed, Dec 27 | Works, reported by the owner, Dec 27 |
 | Private sheet | Passed, Dec 27 | Works, reported by the owner, Dec 27 |
 | Test timer | Passed, Dec 27 | Works, reported by the owner, Dec 27 |
-| Daily timer | Due Dec 28, around 08:00 | |
+| Daily timer | Passed, Dec 28 at 08:17, with the page closed | Not checked |
 | Gemini | Passed, Dec 27, with the backup model after 2 overloaded tries | Works, reported by the owner, Dec 27 |
 | Guest demo | Passed, Dec 27, in a private window without sign-in | Not needed |
 
