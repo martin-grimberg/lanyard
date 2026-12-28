@@ -6,7 +6,7 @@ For each event, Lanyard picks one of five paths: skip it, ask the student a ques
 
 ## Status
 
-Phase 1 is done: sign-in, permissions, timers and Gemini work with real Google accounts. Phase 2 is in progress: the event catalogue, profile and chat are built and pass the automated tests. The 20 collected events pass the catalogue checks. The live tests are still to come.
+Phases 1 and 2 are done. Sign-in, permissions, timers and Gemini work with real Google accounts, and students can browse 20 real events, save a profile and chat in English or Hebrew. Next is phase 3: the first agent and Calendar.
 
 - [PRD.md](PRD.md): what it does, how it decides and the build plan
 - [PROCESS.md](PROCESS.md): plan, decisions, mistakes and tests, updated during the build
