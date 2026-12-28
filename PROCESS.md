@@ -16,6 +16,12 @@ Updated during the build.
 | Dec 28, 2026 | Limits per student, per day and per minute, each changeable as a setting | The whole class may use the app at once |
 | Dec 28, 2026 | Guests get events and fictional profiles now, and live chat later | Anonymous visitors could use up the shared limit |
 
+### Plan Mode
+
+Phase 2 was planned in Claude Code's Plan Mode before any code was written. Claude asked two questions, about the daily limit and the guest demo, and proposed a plan. It was approved after four changes, including adding Lanyard's voice to the chat. The full plan is in [docs/phase-2-plan.md](docs/phase-2-plan.md).
+
+![Claude Code with the request, its two questions and the phase 2 plan](docs/images/phase-2-plan-mode.png)
+
 ## Design decisions
 
 - **Proximity and repetition:** every card has the same order (facts, opinion, action, source), so students can compare events quickly.
