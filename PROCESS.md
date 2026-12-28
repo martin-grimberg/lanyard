@@ -11,12 +11,18 @@ Updated during the build.
 | Dec 27, 2026 | The guest demo is a separate Apps Script project, not a second deployment | Deployments of one project share the same permissions |
 | Dec 27, 2026 | `gemini-3.5-flash-lite` is the main model and `gemini-3.8-flash` the backup | The first choice was overloaded and made one answer take 19.7 seconds |
 | Dec 27, 2026 | The full agent is now due before the guidance talk, and tests and rehearsal follow it | The talk moved from January 3 to 10, and the presentation is on January 17 |
+| Dec 28, 2026 | The app reads the catalogue through the sheet's public CSV link | The narrow Drive permission can't open a sheet the app didn't create |
+| Dec 28, 2026 | One chat message costs one Gemini request: code picks the events and Gemini answers once | All students share 500 requests a day, and a search tool would cost 2 or 3 per message |
+| Dec 28, 2026 | Limits per student, per day and per minute, each changeable as a setting | The whole class may use the app at once |
+| Dec 28, 2026 | Guests get events and fictional profiles now, and live chat later | Anonymous visitors could use up the shared limit |
 
 ## Design decisions
 
 - **Proximity and repetition:** every card has the same order (facts, opinion, action, source), so students can compare events quickly.
 - **Contrast:** the one approval that is waiting sits in a peach box above the cards.
 - **Colour is not the only signal:** each field also has an icon and a label, and each result has a word on its stamp.
+- **Facts and opinions look different:** a chat reply is Lanyard's opinion, and the badge under it shows the facts and source from the sheet.
+- **Waiting is visible:** when many students ask at once, the page keeps the question and says how long the wait is.
 - **User control:** choices can be undone, and approvals show exactly what will happen first.
 
 ## Claude Code mistakes and fixes
@@ -25,6 +31,14 @@ Updated during the build.
 | --- | --- | --- |
 | The PRD promised that a second deployment would have no access to Calendar or Gmail. That deployment would run as the owner with the owner's permissions. | While planning the permissions for phase 1 | Two separate projects, and a test that fails if the guest demo asks for any permission |
 | The first Gemini check gave up on the first error, although the project rules allow 2 retries. | Gemini answered 503 (overloaded) in the first real test | Two retries, the last one with a backup model |
+| The phase 1 Gemini counter restarted at midnight in Israel, but Google restarts at midnight Pacific time. | While planning phase 2 | Count by Pacific date, with a test for both sides of midnight |
+| Disconnecting erased a student's Gemini count, so reconnecting gave a fresh allowance. | While planning phase 2 | Counts are kept for the whole app under a code that holds no email, with a test |
+| Hebrew chat messages were laid out left to right, because a hidden "You:" label came first and set the direction. | In a browser screenshot of the new page. The automated tests had passed. | The direction is set on the message text alone |
+| The catalogue checks expected a fixed list of statuses, but the plan never said so. The 20 collected events used notes such as "Registration open". | By running the checks on the real sheet | Registration notes, city names and free-text levels are accepted, with a test |
+| Badges listed every unconfirmed column in one note, so a price seen in a listing looked the same as a missing one. | The owner explained how the sheet uses the column | Filled values carry a "not confirmed" label, empty ones are listed as unknown, and Gemini gets the two lists separately |
+| Asked for beginner events, Lanyard only said that no event states a level. Its instructions pushed honesty and never asked it to help anyway. | In the first live chat test, in English and Hebrew | It now says what's missing, then names up to three close events as its own opinion |
+| Asked "Which of those is online and free?", Lanyard listed six events, some from other fields, and called them free although the prices weren't confirmed. The unconfirmed details were in a separate list that the light model overlooked. | In the second live chat test | "(not confirmed)" now sits on the value itself, and the app tells Gemini which events the last reply was about, with a test for each |
+| An English question got a Hebrew reply that copied the Hebrew example sentence from the instructions. | In the third live chat test | The instructions now hold examples only in the language of the reply, with a test |
 
 ## Agent runs
 

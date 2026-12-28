@@ -2,55 +2,100 @@
 <html lang="en">
 <head>
 <base target="_top">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500&family=Rubik:wght@600;800;900&display=swap">
+<?!= include_('Style') ?>
 <style>
-  :root { --ink: #1E293B; --amber: #E9A23B; --blue: #6C9BF2; }
-  * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; padding: 28px 16px 48px; color: var(--ink); font: 16px/1.5 Heebo, sans-serif;
-    background: #F9F7F2 radial-gradient(#DDD9CF 1.3px, transparent 1.4px) 0 0 / 28px 28px; }
-  main { max-width: 760px; margin: 0 auto; display: grid; gap: 22px; }
-  h1 { margin: 0; font: 900 38px/1.1 Rubik, sans-serif; }
-  h2 { margin: 0 0 4px; font: 800 19px/1.3 Rubik, sans-serif; }
-  p { margin: 0; }
-  .card { border: 2.5px solid var(--ink); border-radius: 22px; background: #FFF; box-shadow: 5px 6px 0 var(--ink); overflow: hidden; }
-  .card::before { content: ""; display: block; height: 16px; background: var(--blue); border-bottom: 2.5px solid var(--ink); }
-  .body { padding: 18px 20px 20px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
-  .text { flex: 1 1 300px; min-width: 0; overflow-wrap: anywhere; }
-  .callout { border: 2.5px solid var(--ink); border-radius: 22px; background: #F6E5CC; box-shadow: 5px 6px 0 var(--ink); padding: 20px; }
-  button { min-height: 46px; padding: 0 20px; border: 2.5px solid var(--ink); border-radius: 999px; background: var(--ink); color: #FFF;
-    font: 600 15px Rubik, sans-serif; cursor: pointer; }
-  button.quiet { background: #FFF; color: var(--ink); }
-  button:disabled { opacity: .6; cursor: wait; }
-  :focus-visible { outline: 3px solid #2563EB; outline-offset: 3px; }
-  .ok { color: #15703F; font-weight: 500; }
-  .bad { color: #B4232A; font-weight: 500; }
-  a { color: var(--ink); }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { padding: 0; font: 700 17px/1.3 Rubik, sans-serif; margin-bottom: 8px; }
+  #profile form { display: grid; gap: 22px; margin-top: 16px; }
+  .group { margin: 10px 0 6px; font-size: 15px; color: var(--soft); }
+  .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+  .choice { position: relative; }
+  .choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .choice span { min-height: 44px; padding: 6px 16px; border: 2.5px solid var(--ink); border-radius: 22px; background: #FFF;
+    display: inline-flex; align-items: center; font: 600 15px/1.3 Rubik, sans-serif; }
+  .choice input:checked + span { background: var(--ink); color: #FFF; }
+  .choice input:checked + span::before { content: "✓"; margin-inline-end: 8px; }
+  .choice input:focus-visible + span { outline: 3px solid #2563EB; outline-offset: 3px; }
+  .save { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+  #chat { padding: 0; overflow: hidden; }
+  .chat-title { background: var(--ink); color: #FFF; padding: 16px 20px; display: flex; align-items: center; gap: 12px; }
+  .chat-title h2 { margin: 0; }
+  .chat-title svg { color: #F2B04E; }
+  #messages { padding: 20px; display: flex; flex-direction: column; gap: 14px; min-height: 320px; max-height: 70vh; overflow-y: auto; }
+  .message { max-width: 92%; border: 2px solid var(--ink); padding: 10px 14px; white-space: pre-line; overflow-wrap: anywhere; }
+  .message.lanyard { align-self: flex-start; border-radius: 4px 18px 18px 18px; background: var(--paper); }
+  .message.student { align-self: flex-end; border-radius: 18px 18px 4px 18px; background: #DDE8FD; }
+  .about { align-self: stretch; }
+  .chat-status { padding: 0 20px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  #suggestions { padding: 0 20px 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+  #suggestions button { background: var(--peach); color: var(--ink); border-width: 2px; font: 500 15px Heebo, sans-serif; text-align: start; }
+  #ask-form { border-top: 2px solid #E3E0D8; background: #FAF9F6; padding: 14px 16px; display: grid; gap: 10px; }
+  .ask-line { display: flex; gap: 10px; }
+  #ask { flex: 1; min-width: 0; min-height: 46px; border: 2.5px solid var(--ink); border-radius: 999px; padding: 0 18px;
+    font: 400 16px Heebo, sans-serif; color: var(--ink); background: #FFF; }
+  #send { width: 48px; padding: 0; display: grid; place-items: center; flex: none; }
+  .small { font-size: 14px; color: var(--soft); }
+  .hidden-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  summary { min-height: 44px; display: flex; align-items: center; font: 800 21px/1.25 Rubik, sans-serif; cursor: pointer; }
+  summary::before { content: "+"; width: 28px; }
+  details[open] > summary::before { content: "–"; }
+  .check { padding: 14px 0; border-top: 2px solid #E3E0D8; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .check > div { flex: 1 1 300px; min-width: 0; overflow-wrap: anywhere; }
   ul { margin: 6px 0 0; padding-left: 20px; }
 </style>
 </head>
 <body>
-<main>
-  <h1>Lanyard</h1>
-  <section class="callout">
-    <h2>Connection checks</h2>
-    <p id="who" aria-live="polite">Checking who you are…</p>
-    <p>Nothing here adds calendar events, writes emails or opens your messages.</p>
-  </section>
-  <div id="checks" style="display: grid; gap: 22px"></div>
-  <section class="card">
-    <div class="body"><div class="text">
-      <h2>Activity</h2>
-      <p id="sheet"></p>
-      <ul id="log"></ul>
-    </div><button class="quiet" id="refresh" type="button">Refresh</button></div>
-  </section>
-  <section class="card">
-    <div class="body"><div class="text">
-      <h2>Disconnect</h2>
-      <p id="disconnect-result" aria-live="polite">Stops the timers, bins your Lanyard sheet and removes the app's access.</p>
-    </div><button class="quiet" id="disconnect" type="button">Disconnect</button></div>
-  </section>
-</main>
+<div class="page">
+  <header class="top">
+    <div class="logo"><svg aria-hidden="true" width="46" height="56" viewBox="0 0 46 56"><path d="M12 1 L23 17 L34 1" fill="none" stroke="#1E293B" stroke-width="8" stroke-linejoin="round"></path><path d="M12 1 L23 17 L34 1" fill="none" stroke="#E9A23B" stroke-width="3.4" stroke-linejoin="round"></path><rect x="7" y="20" width="35" height="35" rx="8" fill="#1E293B"></rect><rect x="4.5" y="17.5" width="34" height="34" rx="8" fill="#FFFFFF" stroke="#1E293B" stroke-width="3"></rect><rect x="15" y="22.5" width="13" height="4" rx="2" fill="#1E293B"></rect><path d="M13 38 L19.5 44 L31 32.5" fill="none" stroke="#1E293B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></svg>Lanyard</div>
+    <nav aria-label="Main"><a href="#events" data-to="events">Events</a><a href="#chat" data-to="chat">Chat</a><a href="#profile" data-to="profile">Profile</a></nav>
+    <span class="who" id="who" role="status">Checking who you are…</span>
+  </header>
+  <div class="columns">
+    <main>
+      <h1 id="headline">Hang on, I’m getting your events.</h1>
+      <section id="profile" class="box callout" tabindex="-1" aria-labelledby="profile-title" hidden>
+        <h2 id="profile-title">What should I look for?</h2>
+        <p>It takes about a minute. I don’t need your name or ID number.</p>
+        <form id="profile-form">
+          <div id="questions" style="display: grid; gap: 22px"></div>
+          <div class="save"><button id="save-profile" type="submit">Save profile</button><p id="profile-status" role="status"></p></div>
+        </form>
+      </section>
+      <section id="events" tabindex="-1" aria-label="Events" style="display: grid; gap: 18px">
+        <p id="events-status" role="status">Loading events…</p>
+        <div id="events-list" class="badges"></div>
+      </section>
+      <details class="box">
+        <summary>Connections and activity</summary>
+        <p>Nothing here adds calendar events, writes emails or opens your messages.</p>
+        <div id="checks" style="margin-top: 14px"></div>
+        <div class="check"><div><h3>Activity</h3><p id="sheet"></p><ul id="log"></ul></div><button class="quiet" id="refresh" type="button">Refresh</button></div>
+        <div class="check"><div><h3>Disconnect</h3>
+          <p id="disconnect-result" role="status">Stops the timers, bins your Lanyard sheet with your profile, and removes the app’s access.</p>
+        </div><button class="quiet" id="disconnect" type="button">Disconnect</button></div>
+      </details>
+    </main>
+    <aside id="chat" class="box" tabindex="-1" aria-labelledby="chat-title">
+      <div class="chat-title"><span id="chat-icon"></span><h2 id="chat-title">Chat with Lanyard</h2></div>
+      <div id="messages" role="log" aria-label="Messages" tabindex="0"></div>
+      <div class="chat-status"><p id="chat-status" role="status"></p><button id="again" class="quiet" type="button" hidden>Try again</button></div>
+      <div id="suggestions"></div>
+      <form id="ask-form">
+        <label for="ask" class="hidden-label">Your question</label>
+        <div class="ask-line">
+          <input id="ask" dir="auto" maxlength="500" placeholder="Ask in English or Hebrew" autocomplete="off" aria-describedby="ask-note">
+          <button id="send" type="submit" aria-label="Send"></button>
+        </div>
+        <p id="ask-note" class="small">Your question goes to Google’s Gemini, which may use it to improve its products. Don’t write names or private details.</p>
+      </form>
+    </aside>
+  </div>
+</div>
+<script>
+  const OPTIONS = <?!= JSON.stringify(OPTIONS) ?>;
+</script>
+<?!= include_('Badges') ?>
 <script>
   const CHECKS = [
     ['checkCalendar', 'Calendar', 'Counts busy blocks in the next 24 hours. It reads no titles.'],
@@ -59,7 +104,20 @@
     ['startDailyCheck', 'Daily check', 'Turns on a timer that works with this page closed.'],
     ['checkGemini', 'Gemini', 'Asks the model to choose a path for a fictional student.'],
   ];
-  const $ = (id) => document.getElementById(id);
+  const QUESTIONS = [
+    ['level', 'How much do you know already?', OPTIONS.levels, 'radio'],
+    ['budget', 'What’s the most you’d pay for one event?', OPTIONS.budgets, 'radio'],
+    ['areas', 'Where can you get to?', OPTIONS.areas, 'checkbox'],
+    ['languages', 'Which languages work for you?', OPTIONS.languages, 'checkbox'],
+  ];
+  const SUGGESTIONS = ['Which events suit a beginner?', 'מה יש החודש בחינם?'];
+  const MAX_WAITS = 3;
+  const state = { profile: null, events: null, history: [], waits: 0, pending: '', timer: 0 };
+
+  /** Calls the server. Resolves with its answer or rejects with its error. */
+  const server = (name, input) => new Promise((resolve, reject) => {
+    google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[name](input);
+  });
 
   function run(name, button, output, done) {
     const label = button.textContent;
@@ -76,50 +134,228 @@
       .withFailureHandler((error) => finish('Failed. ' + error.message, 'bad'))[name]();
   }
 
-  function refresh() {
-    google.script.run.withSuccessHandler(show).withFailureHandler((error) => {
-      $('who').textContent = 'Failed. ' + error.message;
-    }).getStatus();
+  function say(element, text, className) {
+    element.textContent = text;
+    element.className = className || '';
   }
 
-  function show(status) {
-    $('who').textContent = 'Signed in as ' + status.email + '. ';
+  // Links to #sections don't work inside the Apps Script frame, so they move focus instead.
+  function goTo(id) {
+    if (id === 'profile') $('profile').hidden = false;
+    $(id).scrollIntoView({ block: 'start' });
+    $(id).focus({ preventScroll: true });
+  }
+  document.querySelectorAll('[data-to]').forEach((link) => {
+    link.onclick = (event) => { event.preventDefault(); goTo(link.dataset.to); };
+  });
+
+  // Profile
+
+  function choices(name, options, type) {
+    const box = make('div', 'choices');
+    Object.entries(options).forEach(([id, option]) => {
+      const label = make('label', 'choice');
+      const input = make('input');
+      Object.assign(input, { type, name, value: id });
+      label.append(input, make('span', '', option.label || option));
+      box.append(label);
+    });
+    return box;
+  }
+
+  function question(text, ...content) {
+    const fieldset = make('fieldset');
+    fieldset.append(make('legend', '', text), ...content);
+    $('questions').append(fieldset);
+  }
+
+  question('What are you into? Pick as many as you like.', ...Object.entries(OPTIONS.groups).flatMap(([group, title]) => {
+    const fields = Object.fromEntries(Object.entries(OPTIONS.fields).filter(([, field]) => field.group === group));
+    const box = choices('interests', fields, 'checkbox');
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', title);
+    return [make('p', 'group', title), box];
+  }));
+  QUESTIONS.forEach(([name, text, options, type]) => question(text, choices(name, options, type)));
+
+  function showProfile(profile) {
+    state.profile = profile;
+    $('headline').textContent = profile ? 'Here’s what’s coming up.' : 'Tell me what you’re into.';
+    $('profile').hidden = Boolean(profile);
+    if (profile) {
+      document.querySelectorAll('#questions input').forEach((input) => {
+        input.checked = [].concat(profile[input.name]).includes(input.value);
+      });
+    }
+    if (state.events) showEvents(state.events, profile && profile.interests);
+  }
+
+  $('profile-form').onsubmit = async (event) => {
+    event.preventDefault();
+    const picked = (name) => [...document.querySelectorAll('#questions input[name="' + name + '"]:checked')].map((input) => input.value);
+    $('save-profile').disabled = true;
+    say($('profile-status'), 'Saving…');
+    try {
+      const saved = await server('saveProfile', {
+        interests: picked('interests'), areas: picked('areas'), languages: picked('languages'),
+        level: picked('level')[0] || '', budget: picked('budget')[0] || '',
+      });
+      say($('profile-status'), 'Saved.', 'ok');
+      showProfile(saved);
+      goTo('events');
+    } catch (error) {
+      say($('profile-status'), error.message, 'bad');
+    }
+    $('save-profile').disabled = false;
+  };
+
+  // Chat
+
+  /** Keeps each event name together, so a Hebrew name inside an English sentence (or the reverse) stays readable. */
+  function nameParts(text, titles) {
+    const title = titles.find((name) => text.includes(name));
+    if (!title) return text ? [text] : [];
+    const at = text.indexOf(title);
+    const rest = titles.filter((name) => name !== title);
+    return [...nameParts(text.slice(0, at), rest), make('bdi', '', title), ...nameParts(text.slice(at + title.length), titles)];
+  }
+
+  function addMessage(from, text, events) {
+    const message = make('div', 'message ' + from);
+    const words = make('div');
+    words.append(...nameParts(text, (events || []).map((item) => item.title)));
+    words.dir = 'auto'; // Set on the text alone: an English label inside it would turn Hebrew left to right.
+    message.append(make('span', 'hidden-label', from === 'student' ? 'You: ' : 'Lanyard: '), words);
+    $('messages').append(message);
+    (events || []).forEach((item) => {
+      const card = badge(item);
+      card.classList.add('about');
+      $('messages').append(card);
+    });
+    message.scrollIntoView({ block: 'nearest' });
+  }
+
+  function chatBusy(busy) {
+    $('send').disabled = busy;
+    document.querySelectorAll('#suggestions button').forEach((button) => { button.disabled = busy; });
+  }
+
+  function ask(text) {
+    if (!text || $('send').disabled) return;
+    state.pending = text;
+    state.waits = 0;
+    $('ask').value = '';
+    $('suggestions').hidden = true;
+    addMessage('student', text);
+    sendPending();
+  }
+
+  async function sendPending() {
+    chatBusy(true);
+    $('again').hidden = true;
+    say($('chat-status'), 'Thinking…');
+    let answer;
+    try {
+      answer = await server('sendMessage', { text: state.pending, history: state.history });
+    } catch (error) {
+      answer = { state: 'stopped', message: 'I couldn’t reach the server. Check your connection and try again.' };
+    }
+    if (answer.state === 'busy' && state.waits < MAX_WAITS) {
+      // Keep the message and try again, a little apart from everyone else who is waiting.
+      state.waits += 1;
+      const wait = Math.ceil(answer.wait + Math.random() * 5);
+      say($('chat-status'), 'Lots of people are asking. Your turn in about ' + wait + ' seconds. I’ve kept your question.');
+      state.timer = setTimeout(sendPending, wait * 1000);
+      return;
+    }
+    chatBusy(false);
+    if (answer.state !== 'answered') {
+      say($('chat-status'), answer.message, 'bad');
+      $('again').hidden = false;
+      return;
+    }
+    say($('chat-status'), answer.left !== null && answer.left <= 5 ? 'Answers left today: ' + answer.left + '.' : '');
+    addMessage('lanyard', answer.reply, answer.events);
+    state.history = [...state.history, { from: 'student', text: state.pending }, 
+      { from: 'lanyard', text: answer.reply, ids: answer.events.map((item) => item.id) }].slice(-6);
+  }
+
+  $('ask-form').onsubmit = (event) => { event.preventDefault(); ask($('ask').value.trim()); };
+  $('again').onclick = () => { state.waits = 0; sendPending(); };
+  $('send').append(icon('paper-plane-right', 20));
+  $('chat-icon').append(icon('chat-circle-dots', 28));
+  $('chat-icon').style.display = 'flex';
+  SUGGESTIONS.forEach((text) => {
+    const button = make('button', '', text);
+    button.type = 'button';
+    button.dir = 'auto';
+    button.onclick = () => ask(text);
+    $('suggestions').append(button);
+  });
+  addMessage('lanyard', 'Hi. Ask me about the events here, in English or Hebrew. If I don’t know, I’ll say so.');
+
+  // Connections and activity
+
+  CHECKS.forEach(([name, title, text]) => {
+    const row = make('div', 'check');
+    const words = make('div');
+    const output = make('p', '', text);
+    output.setAttribute('role', 'status');
+    words.append(make('h3', '', title), output);
+    const button = make('button', 'quiet', 'Run');
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Run the ' + title + ' check');
+    button.onclick = () => run(name, button, output, refresh);
+    row.append(words, button);
+    $('checks').append(row);
+  });
+  function showStatus(status) {
+    say($('who'), 'Signed in as ' + status.email + '. ', 'who');
     if (status.permissionUrl) {
-      const link = document.createElement('a');
+      const link = make('a', '', 'Some permissions are missing. Review them');
       link.href = status.permissionUrl;
-      link.textContent = 'Some permissions are missing. Review them';
       $('who').append(link);
     }
     $('sheet').textContent = 'Daily check is ' + (status.dailyCheckOn ? 'on. ' : 'off. ');
     if (status.sheetUrl) {
-      const link = document.createElement('a');
+      const link = make('a', '', 'Open my sheet');
       link.href = status.sheetUrl;
       link.target = '_blank';
-      link.textContent = 'Open my sheet';
       $('sheet').append(link);
     }
-    $('log').replaceChildren(...status.log.map((row) => {
-      const item = document.createElement('li');
-      item.textContent = row.join(' · ');
-      return item;
-    }));
+    $('log').replaceChildren(...status.log.map((row) => make('li', '', row.join(' · '))));
   }
 
-  CHECKS.forEach(([name, title, text]) => {
-    const card = document.createElement('section');
-    card.className = 'card';
-    card.innerHTML = '<div class="body"><div class="text"><h2></h2><p aria-live="polite"></p></div><button type="button">Run</button></div>';
-    card.querySelector('h2').textContent = title;
-    const output = card.querySelector('p');
-    output.textContent = text;
-    const button = card.querySelector('button');
-    button.setAttribute('aria-label', 'Run the ' + title + ' check');
-    button.onclick = () => run(name, button, output, refresh);
-    $('checks').append(card);
-  });
+  async function refresh() {
+    try {
+      const status = await server('getStatus');
+      showStatus(status);
+      return !status.permissionUrl;
+    } catch (error) {
+      say($('who'), 'Failed. ' + error.message, 'who bad');
+      return false;
+    }
+  }
+
+  async function start() {
+    server('getEvents').then((events) => {
+      state.events = events;
+      showEvents(events, state.profile && state.profile.interests);
+    }).catch((error) => say($('events-status'), error.message, 'bad'));
+    if (!await refresh()) {
+      $('headline').textContent = 'I need your permission first.';
+      return;
+    }
+    try {
+      showProfile(await server('getProfile'));
+    } catch (error) {
+      say($('who'), 'I couldn’t load your profile. ' + error.message, 'who bad');
+    }
+  }
+
   $('refresh').onclick = refresh;
-  $('disconnect').onclick = () => run('disconnect', $('disconnect'), $('disconnect-result'));
-  refresh();
+  $('disconnect').onclick = () => run('disconnect', $('disconnect'), $('disconnect-result'), () => showProfile(null));
+  start();
 </script>
 </body>
 </html>

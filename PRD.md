@@ -168,7 +168,7 @@ One shared catalogue of public events feeds the guest demo and every signed-in s
 
 **Two ways to use it**
 
-- **Guest demo:** opens from a link without signing in and uses fictional students. It is a separate Apps Script project with no access to anyone’s Calendar or Gmail. The agent saves holds and drafts in a demo sheet, and visitors can add an event to their own calendar with a link.
+- **Guest demo:** opens from a link without signing in and uses fictional students. It is a separate Apps Script project with no access to anyone’s Calendar or Gmail. Guests see events and fictional profiles first. Live guest chat is added before the guidance talk. The agent saves holds and drafts in a demo sheet, and visitors can add an event to their own calendar with a link.
 - **Google sign-in:** any student opens the same link, signs in and approves access to their own Calendar and Gmail. Nothing is installed. Profile and decisions are saved in a private sheet in their own Google Drive, and only the text described under Data and memory goes to Gemini.
 
 **Event sources**
@@ -246,7 +246,7 @@ The agent decides alone when a choice only affects the app. It needs approval fo
 - **Outside text is data:** event pages and emails can’t give the agent instructions.
 - **Minimum access:** each student reaches only their own data, and the app asks only for the Calendar, Gmail and Sheets permissions the tools need. The agent changes only events it created. During the class demo, unrelated calendar titles and emails never appear on screen.
 - **Secrets:** no key or password goes into the repository or the page.
-- **Stop conditions:** at most 6 steps per request, 2 retries per tool and 30 messages per session a day. After that, the agent explains what is missing.
+- **Stop conditions:** at most 6 steps per request, 2 retries per tool and 30 messages per session a day. All students share Gemini's free limits, so each one gets 20 answers a day by default, and messages wait their turn when a minute is full. After that, the agent explains what is missing.
 - **Honest results:** the agent reports an action as done only after reading it back from Calendar or Gmail.
 
 ## Tests

@@ -5,9 +5,9 @@ const { join } = require('node:path');
 
 const manifest = (app) => JSON.parse(readFileSync(join(__dirname, '../src', app, 'appsscript.json'), 'utf8'));
 
-test('the guest demo has no Google permissions and opens without sign-in', () => {
+test('the guest demo can only read web addresses and opens without sign-in', () => {
   const guest = manifest('guest');
-  assert.deepStrictEqual(guest.oauthScopes, []);
+  assert.deepStrictEqual(guest.oauthScopes, ['https://www.googleapis.com/auth/script.external_request']);
   assert.strictEqual(guest.dependencies, undefined);
   assert.strictEqual(guest.webapp.access, 'ANYONE_ANONYMOUS');
 });

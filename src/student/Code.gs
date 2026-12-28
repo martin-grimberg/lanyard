@@ -1,15 +1,12 @@
 /**
- * Lanyard, student app. Phase 1: connection checks.
+ * Lanyard, student app: the page, the private sheet, the timers and the
+ * connection checks from phase 1.
  *
  * The app runs as the signed-in student, so every Google call below uses that
  * student's own account. Browser code can call any function whose name does not
  * end in "_", so helpers end in "_" and public functions return no secrets.
  */
 
-const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
-const BACKUP_MODEL = 'gemini-3.8-flash';
-const RETRY_WAIT_MS = 2000;
-const GEMINI_CHECKS_PER_DAY = 5;
 const SHEET_ID_KEY = 'SHEET_ID';
 const LOG_RANGE = 'Log!A:C';
 
@@ -97,45 +94,12 @@ function testCheck() {
 
 /** Sends one fictional event to Gemini and expects a tool call back. */
 function checkGemini() {
-  const settings = PropertiesService.getScriptProperties();
-  const key = settings.getProperty('GEMINI_API_KEY');
-  if (!key) throw new Error('GEMINI_API_KEY is not set in Script properties yet.');
-  const count = geminiChecksToday_();
-  const main = settings.getProperty('GEMINI_MODEL') || DEFAULT_MODEL;
   const started = Date.now();
-  const { model, response } = askGemini_(key, [main, main, BACKUP_MODEL]);
-  const status = response.getResponseCode();
-  if (status === 429) throw new Error('Gemini says the free limit is used up for now (429).');
-  if (status === 503) throw new Error('Gemini is overloaded right now (503). Try again in a few minutes.');
-  if (status !== 200) throw new Error('Gemini answered with error ' + status + '.');
-  count.add();
-
-  const path = chosenPath_(JSON.parse(response.getContentText()));
+  const { model, body } = askGemini_(geminiTestRequest_());
+  const path = chosenPath_(body);
   if (!path) throw new Error('Gemini answered without choosing a path.');
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
   return model + ' chose "' + path + '" in ' + seconds + ' seconds.';
-}
-
-/** Tries each model in turn, moving on only when Gemini is overloaded. */
-function askGemini_(key, models) {
-  let response;
-  let model;
-  for (let i = 0; i < models.length; i++) {
-    if (i > 0) Utilities.sleep(RETRY_WAIT_MS * i);
-    model = models[i];
-    response = UrlFetchApp.fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent',
-      {
-        method: 'post',
-        contentType: 'application/json',
-        headers: { 'x-goog-api-key': key },
-        muteHttpExceptions: true,
-        payload: JSON.stringify(geminiTestRequest_()),
-      }
-    );
-    if (response.getResponseCode() !== 503) break;
-  }
-  return { model, response };
 }
 
 /** Stops the timers and moves the student's sheet to their Drive bin. */
@@ -176,22 +140,16 @@ function geminiTestRequest_() {
 }
 
 function chosenPath_(body) {
-  const candidate = (body.candidates || [])[0] || {};
-  const parts = (candidate.content || {}).parts || [];
-  const call = parts.map((p) => p.functionCall).find((c) => c && c.name === 'choose_path');
-  const path = call && call.args && call.args.path;
+  const { path } = toolCall_(body, 'choose_path') || {};
   return ['skip', 'ask', 'save', 'write', 'alternative'].includes(path) ? path : '';
 }
 
-/** Keeps one student from using up the free limit everyone shares. Only answers count. */
-function geminiChecksToday_() {
-  const properties = PropertiesService.getUserProperties();
-  const name = 'GEMINI_' + Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd');
-  const used = Number(properties.getProperty(name) || 0);
-  if (used >= GEMINI_CHECKS_PER_DAY) {
-    throw new Error('You have used your ' + GEMINI_CHECKS_PER_DAY + ' Gemini checks for today.');
-  }
-  return { add: () => properties.setProperty(name, String(used + 1)) };
+/** The arguments Gemini passed to one named tool, or null. */
+function toolCall_(body, name) {
+  const candidate = (body.candidates || [])[0] || {};
+  const parts = (candidate.content || {}).parts || [];
+  const call = parts.map((part) => part.functionCall).find((found) => found && found.name === name);
+  return (call && call.args) || null;
 }
 
 /** Link to the student's sheet, or '' when there is none or it was binned. */
