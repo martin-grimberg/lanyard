@@ -185,7 +185,7 @@ function readEvent_(row) {
     language: row.language,
     price: price || 'Price not confirmed',
     priceIls: priceKnown ? priceNumber : null,
-    deadline: optional('registration_deadline', isDate_(row.registration_deadline) ? row.registration_deadline : ''),
+    deadline: optional('registration_deadline', isDate_(row.registration_deadline) ? dayText_(row.registration_deadline) : ''),
     audience: row.audience,
     level: level ? OPTIONS.levels[level] : row.level && /^(all|any)/i.test(row.level) ? 'All levels' : '',
     status: status || 'unconfirmed',
