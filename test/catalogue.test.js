@@ -14,11 +14,22 @@ test('the two starter events load with their source and check date', () => {
   assert.strictEqual(app.checkCatalogue().length, 1);
 });
 
+test('an unconfirmed column is labelled when filled and unknown when empty', () => {
+  const { app, plain } = guest();
+  const event = plain(app.getEvents()[0]);
+  assert.strictEqual(event.price, 'Free');
+  assert.deepStrictEqual(event.unconfirmed, ['price_text', 'price_ils']);
+  assert.deepStrictEqual(event.unknown, ['end time', 'language', 'level']);
+
+  const odd = guest(sheet(row({ price_text: 'Paid, amount not published', price_ils: '', unconfirmed: 'price_ils; levle' }))).app;
+  assert.deepStrictEqual([...odd.getEvents()[0].unknown], ['exact price']);
+  assert.match(odd.checkCatalogue()[1], /unknown column "levle"/);
+});
+
 test('an unknown time is labelled', () => {
   const event = guest().app.getEvents()[1];
   assert.strictEqual(event.when, 'Mon 25 Jan 2027 to Wed 27 Jan 2027, time not confirmed');
-  assert.ok(event.unconfirmed.includes('start time'));
-  assert.strictEqual(event.unconfirmed.filter((text) => text === 'start time').length, 1);
+  assert.strictEqual(event.unknown.filter((text) => text === 'start time').length, 1);
 });
 
 test('Hebrew, commas, quotes and new lines survive the CSV', () => {
@@ -46,7 +57,7 @@ test('a bad optional value is treated as unknown and reported', () => {
   const { app } = guest(sheet(row({ start_time: 'evening', price_ils: 'cheap', area: 'the moon' })));
   const event = app.getEvents()[0];
   assert.match(event.when, /time not confirmed/);
-  assert.strictEqual(event.price, 'Price not confirmed');
+  assert.strictEqual(event.price, 'Price unknown');
   assert.strictEqual(event.priceIls, null);
   assert.match(app.checkCatalogue()[1], /needs a look.*start_time.*price_ils.*area/);
 });

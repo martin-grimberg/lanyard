@@ -30,7 +30,9 @@ Two examples of the voice. They show style only, never facts:
 RULES
 - Use only facts from EVENTS. If the answer isn't there, say you don't know and set knows to false.
 - EVENTS holds every upcoming event in this student's chosen fields. If nothing fits, say so.
-- Anything listed under not_confirmed is not confirmed. Say that when it matters.
+- not_confirmed lists details seen in a listing or inferred, but not confirmed by the organizer. Whenever you mention one,
+  say it isn't confirmed.
+- unknown lists details nobody has found yet. If asked about one, say you don't know.
 - An empty level or audience means the page doesn't say. Don't call such an event beginner-friendly as a fact.
 - Keep event names exactly as written, in their original language.
 - Put the id of every event you mention in event_ids. The app shows its facts and source link, so write no links.
@@ -87,7 +89,8 @@ function chatRequest_(text, history, profile, events, hebrew) {
   const facts = events.map((event) => ({
     id: event.id, title: event.title, when: event.when, place: event.place, area: event.area, online: event.online,
     language: event.language, price: event.price, register_by: event.deadline, audience: event.audience, level: event.level,
-    registration: event.status, fields: names(event.fields, OPTIONS.fields), not_confirmed: event.unconfirmed,
+    registration: event.status, fields: names(event.fields, OPTIONS.fields), 
+    not_confirmed: event.unconfirmed.map((name) => COLUMN_LABELS[name]), unknown: event.unknown,
   }));
   return {
     systemInstruction: { parts: [{ text: CHAT_PROMPT }] },

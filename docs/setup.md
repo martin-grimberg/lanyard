@@ -2,23 +2,25 @@
 
 ## Event catalogue
 
-1. Make a Google Sheet whose **first tab** is `Events`, with the header row from `test/fixtures/events.csv`. Format all cells as plain text, so Sheets doesn't change the dates.
-2. Share it as "Anyone with the link", Viewer. Put nothing private in it.
-3. Copy its id, the long part of the address between `/d/` and `/edit`.
+The catalogue is the Google Sheet "Lanyard events".
+
+1. Keep `Events` as its **first tab**, with the header row unchanged and all cells as plain text, so Sheets doesn't change the dates.
+2. Keep it shared as "Anyone with the link", Viewer. Put nothing private in it.
+3. For the setup below, copy its id, the long part of the address between `/d/` and `/edit`.
 
 | Column | What to write |
 | --- | --- |
 | `id` | Short and unique, such as `cybertech-2027` |
-| `fields` | One or more, separated by commas or semicolons, as an id or its full name: `cybersecurity`, `networks`, `data`, `web`, `applied-ai`, `human-centered-ai`, `machine-learning`, `data-science`, `knowledge-management`, `digital-humanities`, `internet-psychology`, `network-science`, `information-ethics`. The first one sets the badge colour and icon |
+| `fields` | One or more, separated by `; `, as an id or its full name: `cybersecurity`, `networks`, `data`, `web`, `applied-ai`, `human-centered-ai`, `machine-learning`, `data-science`, `knowledge-management`, `digital-humanities`, `internet-psychology`, `network-science`, `information-ethics`. The first one sets the badge colour and icon |
 | `start_date`, `end_date`, `registration_deadline`, `checked_on` | `2027-01-14`. `start_date` and `checked_on` are required |
 | `start_time`, `end_time` | `18:00` |
-| `area` | `Tel Aviv`, `Center`, `Jerusalem`, `Haifa`, `South` or `Online` |
-| `online` | `TRUE` or `FALSE` |
+| `area` | `Tel Aviv`, `Center`, `Haifa` or `Online`. `Jerusalem` and `South` work too |
+| `online` | `yes` or `no` |
 | `price_ils` | A number, `0` when free, empty when unknown |
 | `price_text` | Optional. Shown instead of the number |
 | `level` | `beginner`, `intermediate`, `advanced` or a short note. Empty when the page doesn't say |
 | `status` | A short note about registration, such as `Registration open` or `Sold out`. `Cancelled` hides the event |
-| `unconfirmed` | Names of columns that aren't confirmed, separated by commas |
+| `unconfirmed` | Names of columns the organizer hasn't confirmed, separated by `; `. If the column is filled, the app shows its value with a "not confirmed" label. If it's empty, the app says it's unknown |
 | `source_url` | Required, starting with `https://` |
 
 `title`, `place`, `language`, `audience` and `source_name` are free text. After editing, run `checkCatalogue` in the Apps Script editor. It lists every hidden or doubtful row. The app shows changes within 10 minutes, or at once after `checkCatalogue`, in that project only.

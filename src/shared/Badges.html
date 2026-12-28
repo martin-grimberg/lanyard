@@ -62,24 +62,31 @@
     title.dir = 'auto';
 
     const facts = make('div', 'facts');
-    const fact = (name, label, text) => {
+    const unsure = (...columns) => columns.some((column) => event.unconfirmed.includes(column));
+    const fact = (name, label, text, warning) => {
       if (!text) return;
       const line = make('div');
       const value = make('span', '', label ? label + ': ' : '');
       const data = make('bdi', '', text);
       value.append(data);
+      if (warning) value.append(' ', make('span', 'unsure', warning));
       line.append(icon(name, 18), value);
       facts.append(line);
     };
-    fact('calendar-blank', '', event.when);
-    fact('map-pin', '', event.place);
-    fact('ticket', '', event.price);
-    fact('clock', 'Register by', event.deadline);
-    fact('arrow-square-out', 'Registration', event.status.replace(/^registration /i, ''));
-    fact('users-three', 'For', [event.audience, event.level].filter(Boolean).join(', '));
-    fact('chat-circle-dots', 'Language', event.language);
+    fact('calendar-blank', '', event.when, unsure('start_date', 'end_date') ? 'date not confirmed'
+      : unsure('start_time') ? 'time not confirmed' : unsure('end_time') ? 'end time not confirmed' : '');
+    fact('map-pin', '', event.place, unsure('place', 'area', 'online') && 'not confirmed');
+    fact('ticket', '', event.price, unsure('price_text', 'price_ils') && 'not confirmed');
+    fact('clock', 'Register by', event.deadline, unsure('registration_deadline') && 'not confirmed');
+    fact('arrow-square-out', 'Registration', event.status.replace(/^registration /i, ''), unsure('status') && 'not confirmed');
+    fact('users-three', 'For', event.audience, unsure('audience') && 'not confirmed');
+    fact('chart-bar', 'Level', event.level, unsure('level') && 'not confirmed');
+    fact('chat-circle-dots', 'Language', event.language, unsure('language') && 'not confirmed');
     body.append(top, title, facts);
-    if (event.unconfirmed.length) body.append(make('p', 'note', 'Not confirmed: ' + event.unconfirmed.join(', ')));
+    if (unsure('fields')) body.append(make('p', 'note', 'Field not confirmed'));
+    // The facts above already say when the time, price or place is missing.
+    const missing = event.unknown.filter((text) => !['start time', 'price', 'place'].includes(text));
+    if (missing.length) body.append(make('p', 'note', 'Unknown: ' + missing.join(', ')));
 
     const source = make('a', 'source');
     source.href = event.sourceUrl;

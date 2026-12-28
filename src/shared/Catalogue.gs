@@ -44,9 +44,10 @@ const OPTIONS = {
 
 /** Other names people write for an area. */
 const AREA_NAMES = { haifa: 'north', 'be\'er-sheva': 'south', 'beer-sheva': 'south' };
+/** What to call each column that may be unconfirmed. */
 const COLUMN_LABELS = {
   start_date: 'date', start_time: 'start time', end_date: 'end date', end_time: 'end time', place: 'place', area: 'area',
-  online: 'online access', language: 'language', price_text: 'price', price_ils: 'price',
+  online: 'online access', language: 'language', price_text: 'price', price_ils: 'exact price',
   registration_deadline: 'registration deadline', audience: 'audience', level: 'level', status: 'registration', fields: 'field',
 };
 
@@ -158,16 +159,21 @@ function readEvent_(row) {
   const priceKnown = row.price_ils !== '' && priceNumber >= 0;
   if (row.price_ils && !priceKnown) warnings.push('price_ils "' + row.price_ils + '" is not a number');
   const online = /^(true|yes|1)$/i.test(row.online);
-  if (row.online && !online && !/^(false|no|0)$/i.test(row.online)) warnings.push('online must be TRUE or FALSE');
+  if (row.online && !online && !/^(false|no|0)$/i.test(row.online)) warnings.push('online must be yes or no');
   const level = OPTIONS.levels[optionId_(OPTIONS.levels, row.level)] || row.level;
   const area = optional('area', optionId_(OPTIONS.areas, row.area) || AREA_NAMES[row.area.toLowerCase().replace(/\s+/g, '-')]);
 
   const price = row.price_text || (!priceKnown ? '' : priceNumber === 0 ? 'Free' : '₪' + priceNumber.toLocaleString('en-US'));
-  const unconfirmed = row.unconfirmed.split(/[,;|]/).map((text) => text.trim()).filter(Boolean)
-    .map((text) => COLUMN_LABELS[text.toLowerCase()] || text);
-  if (!startTime) unconfirmed.push('start time');
-  if (!price) unconfirmed.push('price');
-  if (!row.place && !online) unconfirmed.push('place');
+
+  // A column named in "unconfirmed" is either filled (seen in a listing or inferred) or empty (unknown).
+  const values = { ...row, start_date: startDate, start_time: startTime, end_date: endDate, end_time: endTime, price_ils: priceKnown };
+  const named = row.unconfirmed.split(/[,;|]/).map((text) => text.trim().toLowerCase()).filter(Boolean);
+  named.filter((name) => !COLUMN_LABELS[name]).forEach((name) => warnings.push('unconfirmed names an unknown column "' + name + '"'));
+  const columns = named.filter((name) => COLUMN_LABELS[name]);
+  const unknown = columns.filter((name) => !values[name]).map((name) => (name === 'price_ils' && !price ? 'price' : COLUMN_LABELS[name]));
+  if (!startTime) unknown.push('start time');
+  if (!price) unknown.push('price');
+  if (!row.place && !online) unknown.push('place');
 
   const event = {
     id: row.id,
@@ -177,17 +183,18 @@ function readEvent_(row) {
     endDate,
     when: when_(startDate, startTime, endDate, endTime),
     place: [row.place, online && !/online|zoom|אונליין|זום/i.test(row.place) ? (row.place ? 'and online' : 'Online') : ''].filter(Boolean).join(', ')
-      || 'Place not confirmed',
+      || 'Place unknown',
     area: area ? OPTIONS.areas[area] : row.area,
     online,
     language: row.language,
-    price: price || 'Price not confirmed',
+    price: price || 'Price unknown',
     priceIls: priceKnown ? priceNumber : null,
     deadline: optional('registration_deadline', isDate_(row.registration_deadline) ? dayText_(row.registration_deadline) : ''),
     audience: row.audience,
     level,
     status: row.status,
-    unconfirmed: unconfirmed.filter((text, i) => unconfirmed.indexOf(text) === i),
+    unconfirmed: columns.filter((name) => values[name]),
+    unknown: unknown.filter((text, i) => unknown.indexOf(text) === i),
     sourceName: row.source_name || 'Event page',
     sourceUrl: row.source_url,
     checkedOn: row.checked_on,

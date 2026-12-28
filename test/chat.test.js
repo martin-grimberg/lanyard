@@ -119,3 +119,12 @@ test('a message waits for the profile, the last message and a sensible length', 
   assert.match(app.sendMessage({ text: 'Hi' }).message, /last message/);
   assert.strictEqual(world.requests.length, 0);
 });
+
+test('Gemini is told which details are unconfirmed and which are unknown', () => {
+  const { send, world } = chat();
+  send('Is it free?');
+  const data = world.requests[0].body.contents.at(-1).parts[0].text;
+  const [event] = JSON.parse(data.split('EVENTS: ')[1]);
+  assert.deepStrictEqual(event.not_confirmed, ['price', 'exact price']);
+  assert.deepStrictEqual(event.unknown, ['end time', 'language', 'level']);
+});

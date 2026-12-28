@@ -13,7 +13,7 @@ All students share 500 Gemini requests a day and 15 a minute, so the limits are 
 ### 1. Catalogue
 - One Google Sheet, tab `Events`, "anyone with the link can view", one row per event.
 - Columns: `id, title, fields, start_date, start_time, end_date, end_time, place, area, online, language, price_text, price_ils, registration_deadline, audience, level, status, unconfirmed, source_name, source_url, checked_on`.
-- Dates are plain text (`2027-01-14`). Unknown values stay empty and are named in `unconfirmed`. The page then shows "time not confirmed", for example.
+- Dates are plain text (`2027-01-14`). A column named in `unconfirmed` is either filled (seen in a listing or inferred), and shown with a "not confirmed" label, or empty, and shown as unknown.
 - **The app reads the sheet's public CSV link, not the Sheets API.** Our `drive.file` permission can't open a sheet the app didn't create, and a wider permission would break our narrow-permissions rule. The result is cached for 10 minutes.
 - Code rejects rows with no `https` source link, check date, valid date or known field. It hides past events. One bad row never breaks the page.
 - The 20 events cover all three field groups and include free, paid, online, Hebrew and restricted-audience events, plus the PRD's 3 example events. The events are collected outside this session, with exactly these columns. Until they arrive, the app is built and tested with 2 events.
