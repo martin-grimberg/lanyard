@@ -42,11 +42,12 @@ const OPTIONS = {
   languages: { hebrew: 'Hebrew', english: 'English' },
 };
 
-const STATUSES = ['confirmed', 'unconfirmed', 'sold out', 'cancelled'];
+/** Other names people write for an area. */
+const AREA_NAMES = { haifa: 'north', 'be\'er-sheva': 'south', 'beer-sheva': 'south' };
 const COLUMN_LABELS = {
   start_date: 'date', start_time: 'start time', end_date: 'end date', end_time: 'end time', place: 'place', area: 'area',
   online: 'online access', language: 'language', price_text: 'price', price_ils: 'price',
-  registration_deadline: 'registration deadline', audience: 'audience', level: 'level', status: 'status', fields: 'field',
+  registration_deadline: 'registration deadline', audience: 'audience', level: 'level', status: 'registration', fields: 'field',
 };
 
 /** Upcoming events for the page, soonest first. */
@@ -158,10 +159,8 @@ function readEvent_(row) {
   if (row.price_ils && !priceKnown) warnings.push('price_ils "' + row.price_ils + '" is not a number');
   const online = /^(true|yes|1)$/i.test(row.online);
   if (row.online && !online && !/^(false|no|0)$/i.test(row.online)) warnings.push('online must be TRUE or FALSE');
-  const level = /^(all|all levels|any)$/i.test(row.level) ? '' : optional('level', optionId_(OPTIONS.levels, row.level));
-  const area = optional('area', optionId_(OPTIONS.areas, row.area));
-  const status = STATUSES.find((s) => s === row.status.toLowerCase().replace(/[_-]/g, ' ')) || '';
-  if (!status) warnings.push('status must be one of: ' + STATUSES.join(', '));
+  const level = OPTIONS.levels[optionId_(OPTIONS.levels, row.level)] || row.level;
+  const area = optional('area', optionId_(OPTIONS.areas, row.area) || AREA_NAMES[row.area.toLowerCase().replace(/\s+/g, '-')]);
 
   const price = row.price_text || (!priceKnown ? '' : priceNumber === 0 ? 'Free' : '₪' + priceNumber.toLocaleString('en-US'));
   const unconfirmed = row.unconfirmed.split(/[,;|]/).map((text) => text.trim()).filter(Boolean)
@@ -169,7 +168,6 @@ function readEvent_(row) {
   if (!startTime) unconfirmed.push('start time');
   if (!price) unconfirmed.push('price');
   if (!row.place && !online) unconfirmed.push('place');
-  if ((!status || status === 'unconfirmed') && !unconfirmed.length) unconfirmed.push('details');
 
   const event = {
     id: row.id,
@@ -187,8 +185,8 @@ function readEvent_(row) {
     priceIls: priceKnown ? priceNumber : null,
     deadline: optional('registration_deadline', isDate_(row.registration_deadline) ? dayText_(row.registration_deadline) : ''),
     audience: row.audience,
-    level: level ? OPTIONS.levels[level] : row.level && /^(all|any)/i.test(row.level) ? 'All levels' : '',
-    status: status || 'unconfirmed',
+    level,
+    status: row.status,
     unconfirmed: unconfirmed.filter((text, i) => unconfirmed.indexOf(text) === i),
     sourceName: row.source_name || 'Event page',
     sourceUrl: row.source_url,
@@ -201,7 +199,7 @@ function readEvent_(row) {
 function upcoming_(events) {
   const today = today_();
   return events
-    .filter((event) => event.status !== 'cancelled' && (event.endDate || event.startDate) >= today)
+    .filter((event) => !/^cancell?ed/i.test(event.status) && (event.endDate || event.startDate) >= today)
     .sort((a, b) => (a.startDate + a.when < b.startDate + b.when ? -1 : 1));
 }
 

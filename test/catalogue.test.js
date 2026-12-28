@@ -43,12 +43,12 @@ test('a repeated id is hidden', () => {
 });
 
 test('a bad optional value is treated as unknown and reported', () => {
-  const { app } = guest(sheet(row({ start_time: 'evening', price_ils: 'cheap', status: 'maybe' })));
+  const { app } = guest(sheet(row({ start_time: 'evening', price_ils: 'cheap', area: 'the moon' })));
   const event = app.getEvents()[0];
   assert.match(event.when, /time not confirmed/);
   assert.strictEqual(event.price, 'Price not confirmed');
   assert.strictEqual(event.priceIls, null);
-  assert.match(app.checkCatalogue()[1], /needs a look.*start_time.*price_ils.*status/);
+  assert.match(app.checkCatalogue()[1], /needs a look.*start_time.*price_ils.*area/);
 });
 
 test('fields can be written as ids or labels', () => {
@@ -56,11 +56,18 @@ test('fields can be written as ids or labels', () => {
   assert.deepStrictEqual([...event.fields], ['applied-ai', 'machine-learning', 'networks']);
 });
 
+test('registration notes, city names and free-text levels are kept as written', () => {
+  const { app } = guest(sheet(row({ status: 'Tickets coming soon', area: 'Haifa', level: 'No coding needed' })));
+  const event = app.getEvents()[0];
+  assert.deepStrictEqual([event.status, event.area, event.level], ['Tickets coming soon', 'Haifa and the north', 'No coding needed']);
+  assert.strictEqual(app.checkCatalogue().length, 1);
+});
+
 test('past and cancelled events are hidden, and a running one stays', () => {
   const { app } = guest(sheet(
     row({ id: 'past', start_date: '2026-12-27' }),
     row({ id: 'running', start_date: '2026-12-27', end_date: '2026-12-29' }),
-    row({ id: 'cancelled', status: 'cancelled' })
+    row({ id: 'cancelled', status: 'Cancelled' })
   ));
   assert.deepStrictEqual([...app.getEvents().map((e) => e.id)], ['running']);
 });

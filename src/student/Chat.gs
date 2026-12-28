@@ -87,7 +87,7 @@ function chatRequest_(text, history, profile, events, hebrew) {
   const facts = events.map((event) => ({
     id: event.id, title: event.title, when: event.when, place: event.place, area: event.area, online: event.online,
     language: event.language, price: event.price, register_by: event.deadline, audience: event.audience, level: event.level,
-    status: event.status, fields: names(event.fields, OPTIONS.fields), not_confirmed: event.unconfirmed,
+    registration: event.status, fields: names(event.fields, OPTIONS.fields), not_confirmed: event.unconfirmed,
   }));
   return {
     systemInstruction: { parts: [{ text: CHAT_PROMPT }] },

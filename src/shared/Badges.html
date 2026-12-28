@@ -73,8 +73,9 @@
     };
     fact('calendar-blank', '', event.when);
     fact('map-pin', '', event.place);
-    fact('ticket', '', event.price + (event.status === 'sold out' ? ' (sold out)' : ''));
+    fact('ticket', '', event.price);
     fact('clock', 'Register by', event.deadline);
+    fact('arrow-square-out', 'Registration', event.status.replace(/^registration /i, ''));
     fact('users-three', 'For', [event.audience, event.level].filter(Boolean).join(', '));
     fact('chat-circle-dots', 'Language', event.language);
     body.append(top, title, facts);

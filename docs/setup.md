@@ -9,15 +9,15 @@
 | Column | What to write |
 | --- | --- |
 | `id` | Short and unique, such as `cybertech-2027` |
-| `fields` | One or more, separated by commas: `cybersecurity`, `networks`, `data`, `web`, `applied-ai`, `human-centered-ai`, `machine-learning`, `data-science`, `knowledge-management`, `digital-humanities`, `internet-psychology`, `network-science`, `information-ethics`. The first one sets the badge colour and icon |
+| `fields` | One or more, separated by commas or semicolons, as an id or its full name: `cybersecurity`, `networks`, `data`, `web`, `applied-ai`, `human-centered-ai`, `machine-learning`, `data-science`, `knowledge-management`, `digital-humanities`, `internet-psychology`, `network-science`, `information-ethics`. The first one sets the badge colour and icon |
 | `start_date`, `end_date`, `registration_deadline`, `checked_on` | `2027-01-14`. `start_date` and `checked_on` are required |
 | `start_time`, `end_time` | `18:00` |
-| `area` | `tel-aviv`, `center`, `jerusalem`, `north` or `south`. Empty for online events |
+| `area` | `Tel Aviv`, `Center`, `Jerusalem`, `Haifa`, `South` or `Online` |
 | `online` | `TRUE` or `FALSE` |
 | `price_ils` | A number, `0` when free, empty when unknown |
 | `price_text` | Optional. Shown instead of the number |
-| `level` | `beginner`, `intermediate`, `advanced`, `all`, or empty when the page doesn't say |
-| `status` | `confirmed`, `unconfirmed`, `sold out` or `cancelled` |
+| `level` | `beginner`, `intermediate`, `advanced` or a short note. Empty when the page doesn't say |
+| `status` | A short note about registration, such as `Registration open` or `Sold out`. `Cancelled` hides the event |
 | `unconfirmed` | Names of columns that aren't confirmed, separated by commas |
 | `source_url` | Required, starting with `https://` |
 

@@ -34,6 +34,7 @@ Updated during the build.
 | The phase 1 Gemini counter restarted at midnight in Israel, but Google restarts at midnight Pacific time. | While planning phase 2 | Count by Pacific date, with a test for both sides of midnight |
 | Disconnecting erased a student's Gemini count, so reconnecting gave a fresh allowance. | While planning phase 2 | Counts are kept for the whole app under a code that holds no email, with a test |
 | Hebrew chat messages were laid out left to right, because a hidden "You:" label came first and set the direction. | In a browser screenshot of the new page. The automated tests had passed. | The direction is set on the message text alone |
+| The catalogue checks expected a fixed list of statuses, but the plan never said so. The 20 collected events used notes such as "Registration open". | By running the checks on the real sheet | Registration notes, city names and free-text levels are accepted, with a test |
 
 ## Agent runs
 

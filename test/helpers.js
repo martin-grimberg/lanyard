@@ -123,7 +123,7 @@ function load({ app = 'student', settings = {}, gemini, csv = EVENTS_CSV, now = 
 function row(changes = {}) {
   const event = {
     id: 'e1', title: 'Test event', fields: 'cybersecurity', start_date: '2027-01-14', start_time: '18:00', online: 'TRUE',
-    price_ils: '0', status: 'confirmed', source_name: 'Source', source_url: 'https://example.com/e1', checked_on: '2026-12-27',
+    price_ils: '0', source_name: 'Source', source_url: 'https://example.com/e1', checked_on: '2026-12-27',
     ...changes,
   };
   return HEADER.split(',').map((name) => '"' + String(event[name] || '').replace(/"/g, '""') + '"').join(',');
