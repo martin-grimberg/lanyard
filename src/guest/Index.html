@@ -2,52 +2,80 @@
 <html lang="en">
 <head>
 <base target="_top">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500&family=Rubik:wght@600;800;900&display=swap">
+<?!= include_('Style') ?>
 <style>
-  :root { --ink: #1E293B; --amber: #E9A23B; --blue: #6C9BF2; }
-  * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; padding: 28px 16px 48px; color: var(--ink); font: 16px/1.5 Heebo, sans-serif;
-    background: #F9F7F2 radial-gradient(#DDD9CF 1.3px, transparent 1.4px) 0 0 / 28px 28px; }
-  main { max-width: 760px; margin: 0 auto; display: grid; gap: 22px; }
-  h1 { margin: 0; font: 900 38px/1.1 Rubik, sans-serif; }
-  h2 { margin: 0 0 4px; font: 800 19px/1.3 Rubik, sans-serif; }
-  p { margin: 0; }
-  .card { border: 2.5px solid var(--ink); border-radius: 22px; background: #FFF; box-shadow: 5px 6px 0 var(--ink); overflow: hidden; }
-  .card::before { content: ""; display: block; height: 16px; background: var(--blue); border-bottom: 2.5px solid var(--ink); }
-  .body { padding: 18px 20px 20px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
-  .text { flex: 1 1 300px; min-width: 0; overflow-wrap: anywhere; }
-  .callout { border: 2.5px solid var(--ink); border-radius: 22px; background: #F6E5CC; box-shadow: 5px 6px 0 var(--ink); padding: 20px; }
-  button { min-height: 46px; padding: 0 20px; border: 2.5px solid var(--ink); border-radius: 999px; background: var(--ink); color: #FFF;
-    font: 600 15px Rubik, sans-serif; cursor: pointer; }
-  button.quiet { background: #FFF; color: var(--ink); }
-  button:disabled { opacity: .6; cursor: wait; }
-  :focus-visible { outline: 3px solid #2563EB; outline-offset: 3px; }
-  .ok { color: #15703F; font-weight: 500; }
-  .bad { color: #B4232A; font-weight: 500; }
-  a { color: var(--ink); }
-  ul { margin: 6px 0 0; padding-left: 20px; }
+  .students { display: grid; gap: 12px; }
+  .student { width: 100%; text-align: start; border-radius: 18px; background: #FFF; color: var(--ink); padding: 12px 16px; display: grid; gap: 2px; }
+  .student span { font: 400 15px/1.45 Heebo, sans-serif; }
+  .student[aria-pressed="true"] { background: var(--ink); color: #FFF; }
+  .summary { display: grid; gap: 4px; margin-top: 18px; font-size: 15px; }
 </style>
 </head>
 <body>
-<main>
-  <h1>Lanyard guest demo</h1>
-  <section class="callout">
-    <h2>You're a guest</h2>
-    <p>No sign-in needed. This demo can't reach anyone's Calendar or Gmail.</p>
-  </section>
-  <section class="card">
-    <div class="body"><div class="text">
-      <h2>Server check</h2>
-      <p id="result" aria-live="polite">Checking…</p>
-    </div></div>
-  </section>
-</main>
+<div class="page">
+  <header class="top">
+    <div class="logo"><svg aria-hidden="true" width="46" height="56" viewBox="0 0 46 56"><path d="M12 1 L23 17 L34 1" fill="none" stroke="#1E293B" stroke-width="8" stroke-linejoin="round"></path><path d="M12 1 L23 17 L34 1" fill="none" stroke="#E9A23B" stroke-width="3.4" stroke-linejoin="round"></path><rect x="7" y="20" width="35" height="35" rx="8" fill="#1E293B"></rect><rect x="4.5" y="17.5" width="34" height="34" rx="8" fill="#FFFFFF" stroke="#1E293B" stroke-width="3"></rect><rect x="15" y="22.5" width="13" height="4" rx="2" fill="#1E293B"></rect><path d="M13 38 L19.5 44 L31 32.5" fill="none" stroke="#1E293B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></svg>Lanyard</div>
+    <span class="who">Guest demo with fictional students</span>
+  </header>
+  <div class="columns">
+    <main>
+      <h1>Real events. Pick who’s asking.</h1>
+      <section class="box callout">
+        <h2>You’re a guest</h2>
+        <p>No sign-in needed. This demo can’t reach anyone’s Calendar or Gmail. The events are real, the students aren’t.</p>
+      </section>
+      <p id="events-status" role="status">Loading events…</p>
+      <div id="events-list" class="badges"></div>
+    </main>
+    <aside class="box" aria-labelledby="students-title">
+      <h2 id="students-title">Choose a student</h2>
+      <div id="students" class="students"></div>
+      <div id="summary" class="summary"></div>
+    </aside>
+  </div>
+</div>
 <script>
-  const result = document.getElementById('result');
+  const OPTIONS = <?!= JSON.stringify(OPTIONS) ?>;
+  const STUDENTS = <?!= JSON.stringify(GUEST_STUDENTS) ?>;
+</script>
+<?!= include_('Badges') ?>
+<script>
+  let events = null;
+
+  function choose(student) {
+    document.querySelectorAll('.student').forEach((button, i) => button.setAttribute('aria-pressed', String(STUDENTS[i] === student)));
+    const line = (label, text) => {
+      const p = make('p');
+      p.append(make('strong', '', label + ': '), text);
+      return p;
+    };
+    const names = (ids, options) => ids.map((id) => options[id].label || options[id]).join(', ');
+    $('summary').replaceChildren(
+      line('Interests', names(student.interests, OPTIONS.fields)),
+      line('Level', OPTIONS.levels[student.level]),
+      line('Budget per event', OPTIONS.budgets[student.budget]),
+      line('Area', names(student.areas, OPTIONS.areas)),
+      line('Languages', names(student.languages, OPTIONS.languages))
+    );
+    if (events) showEvents(events, student.interests);
+  }
+
+  STUDENTS.forEach((student) => {
+    const button = make('button', 'student');
+    button.type = 'button';
+    button.append(student.name, make('span', '', student.about));
+    button.onclick = () => choose(student);
+    $('students').append(button);
+  });
+  choose(STUDENTS[0]);
+
   google.script.run
-    .withSuccessHandler((text) => { result.textContent = 'Passed. ' + text; result.className = 'ok'; })
-    .withFailureHandler((error) => { result.textContent = 'Failed. ' + error.message; result.className = 'bad'; })
-    .checkServer();
+    .withSuccessHandler((list) => {
+      events = list;
+      choose(STUDENTS[[...document.querySelectorAll('.student')].findIndex((b) => b.getAttribute('aria-pressed') === 'true')]);
+    })
+    .withFailureHandler((error) => { $('events-status').textContent = error.message; $('events-status').className = 'bad'; })
+    .getEvents();
 </script>
 </body>
 </html>
