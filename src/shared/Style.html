@@ -12,7 +12,7 @@
   .top nav a { min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; font: 600 16px Rubik, sans-serif; }
   .who { margin-left: auto; font-size: 15px; color: var(--soft); overflow-wrap: anywhere; }
   .columns { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
-  .columns main { flex: 999 1 600px; min-width: 0; display: grid; gap: 26px; }
+  .columns main { flex: 999 1 600px; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; }
   .columns aside { flex: 1 1 350px; min-width: 0; }
   h1 { margin: 0; font: 900 clamp(32px, 3.4vw, 46px)/1.08 Rubik, sans-serif; letter-spacing: -.02em; text-wrap: balance; }
   h2 { margin: 0 0 4px; font: 800 21px/1.25 Rubik, sans-serif; }
@@ -50,6 +50,18 @@
   .facts span { min-width: 0; overflow-wrap: anywhere; }
   .unsure { display: inline-block; border: 1.5px dashed var(--ink); border-radius: 8px; padding: 0 7px; font-size: 13px; color: var(--ink); }
   .note { border: 2px dashed var(--ink); border-radius: 12px; padding: 7px 12px; font-size: 14px; }
+  .opinion { background: #F5F2EA; border-radius: 4px 16px 16px 16px; padding: 11px 14px; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+  .opinion strong { font: 700 15px Rubik, sans-serif; }
+  .calendar-note { margin-top: 6px; font-size: 14px; color: var(--soft); }
+  .actions { display: flex; flex-wrap: wrap; gap: 9px; }
+  .actions button { font-size: 14px; min-height: 44px; }
+  .stamp { transform: rotate(-8deg); border: 3px double; outline: 2px solid; outline-offset: 1px; border-radius: 8px; padding: 3px 10px;
+    font: 800 15px Rubik, sans-serif; text-transform: uppercase; letter-spacing: .06em; }
+  .stamp.saved { color: #15703F; }
+  .stamp.skipped { color: #B4232A; }
+  @keyframes stamp { from { transform: rotate(-8deg) scale(1.7); opacity: .2; } }
+  .stamp.fresh { animation: stamp .22s ease-out; }
+  @media (prefers-reduced-motion: reduce) { .stamp.fresh { animation: none; } }
   .source { border-top: 2px solid #E3E0D8; background: #FAF9F6; min-height: 48px; padding: 8px 20px; display: flex; align-items: center;
     justify-content: space-between; gap: 10px; font: 600 14px Rubik, sans-serif; }
 </style>

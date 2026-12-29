@@ -124,7 +124,7 @@ test('a message waits for the profile, the last message and a sensible length', 
   assert.match(app.sendMessage(null).message, /Write a question/);
   assert.match(app.sendMessage({ text: 'a'.repeat(501) }).message, /500/);
   world.userLocked = true;
-  assert.match(app.sendMessage({ text: 'Hi' }).message, /last message/);
+  assert.match(app.sendMessage({ text: 'Hi' }).message, /last request/);
   assert.strictEqual(world.requests.length, 0);
 });
 

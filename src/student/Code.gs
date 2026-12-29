@@ -30,20 +30,6 @@ function getStatus() {
   };
 }
 
-/** Read-only: asks Calendar whether the next 24 hours have anything booked. */
-function checkCalendar() {
-  const now = new Date();
-  const result = Calendar.Freebusy.query({
-    timeMin: now.toISOString(),
-    timeMax: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString(),
-    items: [{ id: 'primary' }],
-  });
-  const calendar = result.calendars.primary;
-  if (calendar.errors && calendar.errors.length) throw new Error('Calendar did not answer.');
-  const count = calendar.busy.length;
-  return 'Calendar answered. Busy blocks in the next 24 hours: ' + count + '.';
-}
-
 /** Read-only: confirms Gmail access without opening any message. */
 function checkGmail() {
   Gmail.Users.getProfile('me');
@@ -109,7 +95,7 @@ function disconnect() {
   if (sheetUrl_()) Drive.Files.update({ trashed: true }, properties.getProperty(SHEET_ID_KEY));
   properties.deleteAllProperties();
   ScriptApp.invalidateAuth();
-  return 'Disconnected. The timers are off and your sheet is in your Drive bin.';
+  return 'Disconnected. The timers are off and your sheet is in your Drive bin. Holds you approved stay in your calendar.';
 }
 
 function geminiTestRequest_() {
