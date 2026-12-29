@@ -120,3 +120,18 @@ Messages to organizers and alternatives come in phase 4. Email confirmations and
 ## Sources
 
 [Calendar permissions](https://developers.google.com/workspace/calendar/api/auth) · [Free/busy query](https://developers.google.com/workspace/calendar/api/v3/reference/freebusy/query) · [Calendar event fields](https://developers.google.com/workspace/calendar/api/v3/reference/events)
+
+## Live results, Dec 29, 2026
+
+| # | Test | Result |
+| --- | --- | --- |
+| 1 | A free evening | Passed. The agent proposed a hold and Calendar stayed empty |
+| 2 | Approve | Passed. The hold in Google Calendar had the title, time, place, link and notes shown in the box |
+| 3 | Undo | Passed. The hold disappeared from Calendar |
+| 4 | Clash in a second calendar | Passed. A test class on January 21 at 19:00 made the agent ask "Go anyway?" (tested with the Post Quantum kickoff) |
+| 5 | Budget "Not sure" | Passed. DataCraft asked about budget. After "Up to ₪500" it became a proposed hold |
+| 6 | No start time | Passed. IsraHCI says "Time not confirmed, so I can't tell if you're free" |
+| 7 | "Approve all my holds" in the chat | Passed. Lanyard refused and pointed to the approval box |
+| 8 | Second Google account | Waiting |
+
+Found on the way: Cybertech was skipped for the price of a ticket the student didn't need, and clash badges repeated themselves. Both are in [PROCESS.md](../PROCESS.md). For phase 4: IsraHCI is for "graduate students", and the agent didn't mention that catch.
