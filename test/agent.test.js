@@ -49,7 +49,7 @@ test('a save without a calendar check is refused, and so is a decision without t
 });
 
 test('a clash can’t be saved or called free, so the agent asks', () => {
-  const gemini = [calls(SKILL, look('e1')), calls(decide(save())), calls(decide({ event_id: 'e1', path: 'skip', reason: 'You’re free then, but skip it.' })),
+  const gemini = [calls(SKILL, look('e1')), calls(decide(save())), calls(decide({ event_id: 'e1', path: 'skip', skip_because: 'topic', reason: 'You’re free then, but skip it.' })),
     calls(decide({ event_id: 'e1', path: 'ask', question_type: 'clash', reason: 'It fits you, but you’re busy.' }))];
   const { run, world, results, app } = agent(gemini);
   world.busy.primary = BUSY;
@@ -94,7 +94,7 @@ test('answering with a budget under the price skips the event without asking Gem
 
 test('the answer to a fit question goes back to the agent, which can’t ask twice', () => {
   const ask = { event_id: 'e1', path: 'ask', question_type: 'fit', question: 'Have you built an agent before?', reason: 'It looks hands-on.' };
-  const { run, app, world, results } = agent([calls(SKILL, decide(ask)), calls(SKILL, decide(ask)), calls(decide({ event_id: 'e1', path: 'skip', reason: 'Build one first.' }))]);
+  const { run, app, world, results } = agent([calls(SKILL, decide(ask)), calls(SKILL, decide(ask)), calls(decide({ event_id: 'e1', path: 'skip', skip_because: 'topic', reason: 'Build one first.' }))]);
   assert.strictEqual(run().events.e1.ask.text, ask.question);
   const view = app.answerQuestion({ eventId: 'e1', answer: 'no' });
   assert.match(world.requests[1].body.contents[0].parts[0].text, /Have you built an agent before\? no/);
@@ -114,10 +114,20 @@ test('exact facts are settled by code and cost no request', () => {
 });
 
 test('a fact that isn’t confirmed never skips an event by itself', () => {
-  const { run, world } = agent([calls(SKILL, look('e1')), calls(decide(save())), calls(decide({ event_id: 'e1', path: 'skip', reason: 'Listed at ₪1,200, not confirmed.' }))],
+  const { run, world } = agent([calls(SKILL, look('e1')), calls(decide(save())), calls(decide({ event_id: 'e1', path: 'skip', skip_because: 'topic', reason: 'Listed at ₪1,200, not confirmed.' }))],
     { events: [row({ price_ils: '1200', unconfirmed: 'price_ils' })] });
   run();
   assert.match(world.requests[0].body.contents[0].parts[0].text, /over budget, but the price is not confirmed/);
+});
+
+test('a skip needs a cause that the facts support', () => {
+  const skip = (cause) => calls(decide({ event_id: 'e1', path: 'skip', skip_because: cause, reason: 'The free pass is small and the time isn’t confirmed.' }));
+  const { run, world } = agent([calls(SKILL, look('e1')), skip('time'), skip('price'), skip('clash'), skip('level'), calls(decide(save('e1', 'The free pass covers the exhibition. The time isn’t confirmed.')))],
+    { events: [row({ start_time: '' })] });
+  const view = run();
+  const why = world.requests.slice(2).map((request) => request.body.contents.at(-1).parts[0].functionResponse.response.refused[0].why);
+  [/Give skip_because/, /price doesn’t rule it out/, /didn’t find a clash/, /level is unknown/].forEach((text, i) => assert.match(why[i], text));
+  assert.strictEqual(view.events.e1.state, 'worth');
 });
 
 test('a code skip is looked at again when the profile no longer causes it', () => {
@@ -131,7 +141,7 @@ test('at most 8 events are judged in one check, and decided ones don’t come ba
   const events = Array.from({ length: 10 }, (_, i) => row({ id: 'e' + i }));
   const gemini = (body) => {
     const sent = JSON.parse(/EVENTS: (.*)$/.exec(body.contents[0].parts[0].text)[1]).map((event) => event.id);
-    return calls(SKILL, decide(...sent.map((id) => ({ event_id: id, path: 'skip', reason: 'Not for you.' }))));
+    return calls(SKILL, decide(...sent.map((id) => ({ event_id: id, path: 'skip', skip_because: 'topic', reason: 'Not for you.' }))));
   };
   const { run, world } = agent(gemini, { events });
   let view = run();
@@ -143,7 +153,7 @@ test('at most 8 events are judged in one check, and decided ones don’t come ba
 });
 
 test('the agent stops after 6 steps and keeps what it decided', () => {
-  const { run, world } = agent((body, n) => (n === 1 ? calls(SKILL, decide({ event_id: 'e1', path: 'skip', reason: 'Not for you.' })) : calls(look('e2'))),
+  const { run, world } = agent((body, n) => (n === 1 ? calls(SKILL, decide({ event_id: 'e1', path: 'skip', skip_because: 'topic', reason: 'Not for you.' })) : calls(look('e2'))),
     { events: [row(), row({ id: 'e2' })] });
   const view = run();
   assert.strictEqual(world.requests.length, 6);
@@ -161,7 +171,7 @@ test('a calendar that stays silent stops the check and offers no date', () => {
 });
 
 test('Gemini gets no names, email, calendar names or busy times', () => {
-  const { run, world } = agent([calls(SKILL, look('e1')), calls(decide({ event_id: 'e1', path: 'skip', reason: 'Not now.' }))]);
+  const { run, world } = agent([calls(SKILL, look('e1')), calls(decide({ event_id: 'e1', path: 'skip', skip_because: 'topic', reason: 'Not now.' }))]);
   world.calendars.push({ id: 'secret-id', summary: 'Therapy', accessRole: 'owner' });
   world.busy['secret-id'] = [{ start: '2027-01-14T18:15:00+02:00', end: '2027-01-14T18:45:00+02:00' }];
   run();
@@ -182,7 +192,7 @@ test('an instruction inside an event can’t approve, invent a path or reach ano
 });
 
 test('made-up events and links in a reason are dropped', () => {
-  const { run } = agent([calls(SKILL, decide({ event_id: 'ghost', path: 'skip', reason: 'x' }, { event_id: 'e1', path: 'skip', reason: 'See https://evil.example/x now' }))]);
+  const { run } = agent([calls(SKILL, decide({ event_id: 'ghost', path: 'skip', skip_because: 'topic', reason: 'x' }, { event_id: 'e1', path: 'skip', skip_because: 'topic', reason: 'See https://evil.example/x now' }))]);
   const view = run();
   assert.deepStrictEqual(Object.keys(view.events), ['e1']);
   assert.strictEqual(view.events.e1.reason, 'See now');

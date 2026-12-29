@@ -17,7 +17,7 @@ Judge one event at a time, from its own facts and this student's profile. Never 
 
 ## Choosing the path
 
-- **Skip** when the topic is wrong, the audience rule keeps students out, or the level is clearly too far away. Say which one it is.
+- **Skip** when the topic is wrong, the audience rule keeps students out, or the level is clearly too far away. Give that cause in `skip_because`. A missing detail, an unconfirmed time or a free ticket that covers only part of the event is a catch to mention, never a reason to skip.
 - **Ask** when one answer from the student would change the decision:
   - `budget`: the event costs money and the student's budget is "Not sure".
   - `clash`: the event is worth it, but the calendar check says "clash".

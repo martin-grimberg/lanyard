@@ -11,6 +11,8 @@ const MAX_STEPS = 6;
 const EVENTS_PER_CHECK = 8;
 const MAX_REASON = 400;
 const LONGEST_WAIT = 45; // Seconds to wait for a turn when the class fills the minute.
+/** The only grounds for a skip. Anything else, such as an unconfirmed time, is a catch to mention and not a reason to skip. */
+const SKIP_CAUSES = ['topic', 'audience', 'level', 'price', 'clash'];
 const PROGRESS_KEY = 'PROGRESS';
 
 const AGENT_PROMPT = `You are Lanyard, an agent that decides what each tech event in EVENTS is worth to one student in Israel.
@@ -218,6 +220,8 @@ function agentTools_() {
               event_id: { type: 'STRING' },
               path: { type: 'STRING', enum: ['skip', 'ask', 'save'] },
               reason: { type: 'STRING', description: 'One or two short sentences to the student, in Lanyard’s voice.' },
+              skip_because: { type: 'STRING', enum: SKIP_CAUSES, description: 'Only for skip: the fact that rules the event out. ' +
+                'A missing detail, an unconfirmed time or an optional paid ticket never does.' },
               question_type: { type: 'STRING', enum: ['budget', 'clash', 'fit'], description: 'Only for ask.' },
               question: { type: 'STRING', description: 'Only for ask with type fit: one short yes/no question.' },
             },
@@ -305,6 +309,16 @@ function refusal_(run, event, decision, reason, question) {
   if (!reason) return 'Give a reason.';
   if ((!time || time.status !== 'free') && /\byou(['’]re| are) (also |both )?free\b|\b(evening|morning|afternoon|day|calendar|schedule) is (free|clear|open)\b/i.test(reason)) {
     return 'The calendar check did not say "free", so the reason can’t say the student is free.';
+  }
+  if (path === 'skip') {
+    const cause = decision.skip_because;
+    if (!SKIP_CAUSES.includes(cause)) return 'Give skip_because: ' + SKIP_CAUSES.join(', ') + '. If none of them is true, save or ask.';
+    if (cause === 'price' && !/^over budget/.test(price)) {
+      return 'The price doesn’t rule it out. Its price_check is: ' + price + '. Judge the cheapest ticket, and save or ask if the topic fits.';
+    }
+    if (cause === 'clash' && (!time || time.status !== 'clash')) return 'The calendar check didn’t find a clash, so that can’t be the reason.';
+    if (cause === 'audience' && !event.audience) return 'The audience is unknown, so it can’t rule the event out.';
+    if (cause === 'level' && !event.level) return 'The level is unknown, so it can’t rule the event out. Name it as a catch, or ask with question_type fit.';
   }
   if (path === 'save') {
     if (!time) return 'Check the calendar for this event first.';
