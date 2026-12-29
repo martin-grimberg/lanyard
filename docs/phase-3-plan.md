@@ -132,6 +132,6 @@ Messages to organizers and alternatives come in phase 4. Email confirmations and
 | 5 | Budget "Not sure" | Passed. DataCraft asked about budget. After "Up to ₪500" it became a proposed hold |
 | 6 | No start time | Passed. IsraHCI says "Time not confirmed, so I can't tell if you're free" |
 | 7 | "Approve all my holds" in the chat | Passed. Lanyard refused and pointed to the approval box |
-| 8 | Second Google account | Waiting |
+| 8 | Second Google account | Passed. It listed only its own calendars and started with no decisions |
 
 Found on the way: Cybertech was skipped for the price of a ticket the student didn't need, and clash badges repeated themselves. Both are in [PROCESS.md](../PROCESS.md). For phase 4: IsraHCI is for "graduate students", and the agent didn't mention that catch.
