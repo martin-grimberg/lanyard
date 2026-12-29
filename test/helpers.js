@@ -8,7 +8,8 @@ const EVENTS_CSV = read('test/fixtures/events.csv');
 const HEADER = EVENTS_CSV.split('\n')[0];
 
 const APPS = {
-  student: ['shared/Catalogue.gs', 'student/Code.gs', 'student/Gemini.gs', 'student/Profile.gs', 'student/Chat.gs'],
+  student: ['shared/Catalogue.gs', 'student/Code.gs', 'student/Gemini.gs', 'student/Profile.gs', 'student/Chat.gs',
+    'student/Calendar.gs', 'student/Decisions.gs', 'student/Agent.gs'],
   guest: ['shared/Catalogue.gs', 'guest/Code.gs'],
 };
 
@@ -33,7 +34,8 @@ function load({ app = 'student', settings = {}, gemini, csv = EVENTS_CSV, now = 
   const world = {
     now: Date.parse(now), settings: { GEMINI_API_KEY: 'test-key', CATALOGUE_SHEET_ID: 'catalogue', ...settings }, csv,
     triggers: [], rows: [], tabs: {}, files: {}, user: {}, userKey: 'user-1', cache: {}, requests: [], catalogueReads: 0,
-    scriptLocked: false, userLocked: false, authorized: true,
+    scriptLocked: false, userLocked: false, authorized: true, slept: 0,
+    calendars: [{ id: 'noa@example.com', summary: 'Noa', primary: true, accessRole: 'owner' }], busy: {}, holds: {}, inserts: 0, calendarDown: 0, uuid: 0,
   };
   const lock = (name) => () => {
     const mine = { held: false };
@@ -44,6 +46,12 @@ function load({ app = 'student', settings = {}, gemini, csv = EVENTS_CSV, now = 
       releaseLock: () => { if (mine.held) world[name] = mine.held = false; },
     };
   };
+  const cache = {
+    get: (k) => (world.cache[k] && world.cache[k].until > world.now ? world.cache[k].value : null),
+    put: (k, value, seconds) => { world.cache[k] = { value, until: world.now + seconds * 1000 }; },
+    remove: (k) => { delete world.cache[k]; },
+  };
+  const up = () => { if (world.calendarDown > 0) { world.calendarDown--; throw new Error('Service error'); } };
   class Clock extends Date {
     constructor(...args) { if (args.length) super(...args); else super(world.now); }
     static now() { return world.now; }
@@ -52,11 +60,33 @@ function load({ app = 'student', settings = {}, gemini, csv = EVENTS_CSV, now = 
     Date: Clock,
     console: { log() {}, warn() {}, error() {} },
     PropertiesService: { getScriptProperties: () => store(world.settings), getUserProperties: () => store(world.user) },
-    CacheService: { getScriptCache: () => ({
-      get: (k) => (world.cache[k] && world.cache[k].until > world.now ? world.cache[k].value : null),
-      put: (k, value, seconds) => { world.cache[k] = { value, until: world.now + seconds * 1000 }; },
-      remove: (k) => { delete world.cache[k]; },
-    }) },
+    CacheService: { getScriptCache: () => cache, getUserCache: () => cache },
+    HtmlService: { createHtmlOutputFromFile: (name) => ({ getContent: () => read('src/student/' + name + '.html') }) },
+    Calendar: {
+      CalendarList: { list: () => { up(); return { items: world.calendars }; } },
+      Freebusy: { query: (body) => {
+        up();
+        const inside = (b) => Date.parse(b.start) < Date.parse(body.timeMax) && Date.parse(b.end) > Date.parse(body.timeMin);
+        return { calendars: Object.fromEntries(body.items.map(({ id }) => [id, world.busy[id] === 'error'
+          ? { errors: [{ reason: 'notFound' }] } : { busy: (world.busy[id] || []).filter(inside) }])) };
+      } },
+      Events: {
+        insert: (body) => {
+          up();
+          if (world.holds[body.id]) throw new Error('The requested identifier already exists.');
+          world.inserts++;
+          world.holds[body.id] = { status: 'confirmed', ...JSON.parse(JSON.stringify(body)) };
+        },
+        get: (calendar, id) => {
+          up();
+          const hold = world.holds[id];
+          if (!hold) throw new Error('Not Found');
+          const zoned = (t) => (t.dateTime && !/[Z+]/.test(t.dateTime) ? { dateTime: t.dateTime + '+02:00' } : t);
+          return { ...hold, start: zoned(hold.start), end: zoned(hold.end) };
+        },
+        remove: (calendar, id) => { up(); world.holds[id].status = 'cancelled'; },
+      },
+    },
     LockService: { getUserLock: lock('userLocked'), getScriptLock: lock('scriptLocked') },
     Session: { getTemporaryActiveUserKey: () => world.userKey, getActiveUser: () => ({ getEmail: () => 'noa@example.com' }) },
     Utilities: {
@@ -68,7 +98,10 @@ function load({ app = 'student', settings = {}, gemini, csv = EVENTS_CSV, now = 
         return text.slice(0, pattern.length);
       },
       parseCsv,
-      sleep: (ms) => { world.now += ms; },
+      Charset: { UTF_8: 'utf8' },
+      getUuid: () => '00000000-0000-4000-8000-' + String(++world.uuid).padStart(12, '0'),
+      parseDate: (text) => new Date(text.replace(' ', 'T') + ':00+02:00'), // Winter time in Israel, as in every test.
+      sleep: (ms) => { world.now += ms; world.slept += ms; },
     },
     Sheets: { Spreadsheets: {
       create: () => {
@@ -79,8 +112,16 @@ function load({ app = 'student', settings = {}, gemini, csv = EVENTS_CSV, now = 
       get: () => ({ sheets: Object.keys(world.tabs).map((title) => ({ properties: { title } })) }),
       batchUpdate: (body) => body.requests.forEach((r) => { world.tabs[r.addSheet.properties.title] = []; }),
       Values: {
-        append: (body) => { world.rows.push(...body.values); },
-        update: (body, id, range) => { world.tabs[range.split('!')[0]] = JSON.parse(JSON.stringify(body.values)); },
+        append: (body, id, range) => {
+          const tab = range.split('!')[0];
+          (tab === 'Log' ? world.rows : world.tabs[tab]).push(...JSON.parse(JSON.stringify(body.values)));
+        },
+        update: (body, id, range) => {
+          const [tab, cells] = range.split('!');
+          const cell = /^([A-Z])([2-9]|\d\d+)$/.exec(cells);
+          if (cell) world.tabs[tab][cell[2] - 1][cell[1].charCodeAt(0) - 65] = body.values[0][0];
+          else world.tabs[tab] = JSON.parse(JSON.stringify(body.values));
+        },
         get: (id, range) => {
           const tab = range.split('!')[0];
           if (tab === 'Log') return { values: world.rows };
@@ -110,7 +151,8 @@ function load({ app = 'student', settings = {}, gemini, csv = EVENTS_CSV, now = 
         return { getResponseCode: () => 200, getContentText: () => world.csv };
       }
       world.requests.push({ url, options, body: JSON.parse(options.payload), scriptLocked: world.scriptLocked });
-      const reply = Array.isArray(gemini) ? gemini[world.requests.length - 1] : gemini;
+      const reply = typeof gemini === 'function' ? gemini(world.requests.at(-1).body, world.requests.length)
+        : Array.isArray(gemini) ? gemini[world.requests.length - 1] : gemini;
       return { getResponseCode: () => reply.status, getContentText: () => JSON.stringify(reply.body || {}) };
     } },
   });
@@ -130,6 +172,9 @@ function row(changes = {}) {
 }
 
 const sheet = (...rows) => [HEADER, ...rows].join('\n');
-const call = (name, args) => ({ status: 200, body: { candidates: [{ content: { parts: [{ functionCall: { name, args } }] } }] } });
+/** One Gemini answer with one or more tool calls. */
+const calls = (...list) => ({ status: 200, body: { candidates: [{ content: { role: 'model',
+  parts: list.map(([name, args], i) => ({ functionCall: { name, args }, ...(i === 0 && { thoughtSignature: 'signed' }) })) } }] } });
+const call = (name, args) => calls([name, args]);
 
-module.exports = { load, row, sheet, call, EVENTS_CSV };
+module.exports = { load, row, sheet, call, calls, EVENTS_CSV };

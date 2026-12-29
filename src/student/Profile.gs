@@ -33,10 +33,7 @@ function saveProfile(input) {
   lock.waitLock(30000);
   try {
     const id = sheetId_();
-    const tabs = Sheets.Spreadsheets.get(id, { fields: 'sheets.properties.title' }).sheets;
-    if (!tabs.some((tab) => tab.properties.title === 'Profile')) {
-      Sheets.Spreadsheets.batchUpdate({ requests: [{ addSheet: { properties: { title: 'Profile' } } }] }, id);
-    }
+    ensureTab_('Profile');
     const values = Object.keys(profile).map((name) => [name, [].concat(profile[name]).join(', ')]);
     Sheets.Spreadsheets.Values.update({ values }, id, PROFILE_RANGE, { valueInputOption: 'RAW' });
     const saved = getProfile();
