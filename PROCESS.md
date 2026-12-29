@@ -51,6 +51,8 @@ Phase 2 was planned in Claude Code's Plan Mode before any code was written. Clau
 | An English question got a Hebrew reply that copied the Hebrew example sentence from the instructions. | In the third live chat test | The instructions now hold examples only in the language of the reply, with a test |
 | After Edit, the approval box showed a different hold from the one just edited. | In a browser run of the page. The automated tests had passed. | The box stays on the event of the last action |
 | On a phone, the approval box and filters made the page wider than the screen. | In a browser check at 390 px | The page's columns can no longer grow past the screen |
+| Lanyard skipped Cybertech because of a ₪1,200 student pass, although the same reason mentioned the free exhibition pass. | In the first live test of the agent | The skill now says to judge the cheapest ticket a student can get |
+| A clash was written three times on the same badge: in the question, the reason and the calendar line. | In the first live test of the agent | The question is shorter, and the skill tells the agent not to repeat what the app already shows |
 
 ## Agent runs
 

@@ -12,7 +12,7 @@ Judge one event at a time, from its own facts and this student's profile. Never 
 1. **Topic.** Does the title match an interest in the profile? A shared field is not enough on its own: selling security to executives is not the same as learning security.
 2. **Audience.** Only words such as "members only", "faculty" or "by invitation" keep students out. A described audience such as "security leaders" or "engineers" is a hint about the talk, not a ban. If registration is open, name the catch and judge the topic.
 3. **Level.** Compare it with the student's level. If the page states no level, say so when it matters, and don't guess that it's for beginners or for experts.
-4. **Cost and effort.** Free and online asks little, so a decent topic is enough. A price, a trip or a whole day needs a stronger match.
+4. **Cost and effort.** Free and online asks little, so a decent topic is enough. A price, a trip or a whole day needs a stronger match. When there are several tickets, judge the cheapest one a student can get and say what it covers. Never skip an event for the price of a ticket the student doesn't need.
 5. **Career value.** Prefer events where the student learns a skill, meets a community or sees real work. A sales pitch has little value.
 
 ## Choosing the path
