@@ -15,6 +15,10 @@ Updated during the build.
 | Dec 28, 2026 | One chat message costs one Gemini request: code picks the events and Gemini answers once | All students share 500 requests a day, and a search tool would cost 2 or 3 per message |
 | Dec 28, 2026 | Limits per student, per day and per minute, each changeable as a setting | The whole class may use the app at once |
 | Dec 28, 2026 | Guests get events and fictional profiles now, and live chat later | Anonymous visitors could use up the shared limit |
+| Dec 29, 2026 | The agent works in steps with three tools (load the skill, check the calendar, decide), and code can refuse a decision | It has to choose its next step, but a wrong choice must never reach the calendar |
+| Dec 29, 2026 | One check covers up to 8 events and should need 2 or 3 Gemini requests | One request per event would use up a student's 20 a day in two checks |
+| Dec 29, 2026 | Students tick the calendars that count for clashes, which needs one more read-only permission | Classes are often in a second calendar, and the first version read only the main one |
+| Dec 29, 2026 | DataCraft replaces Cybertech as the PRD's "ask about budget" example | Cybertech has a free pass until January 10, so budget no longer decides it |
 
 ### Plan Mode
 
@@ -45,6 +49,8 @@ Phase 2 was planned in Claude Code's Plan Mode before any code was written. Clau
 | Asked for beginner events, Lanyard only said that no event states a level. Its instructions pushed honesty and never asked it to help anyway. | In the first live chat test, in English and Hebrew | It now says what's missing, then names up to three close events as its own opinion |
 | Asked "Which of those is online and free?", Lanyard listed six events, some from other fields, and called them free although the prices weren't confirmed. The unconfirmed details were in a separate list that the light model overlooked. | In the second live chat test | "(not confirmed)" now sits on the value itself, and the app tells Gemini which events the last reply was about, with a test for each |
 | An English question got a Hebrew reply that copied the Hebrew example sentence from the instructions. | In the third live chat test | The instructions now hold examples only in the language of the reply, with a test |
+| After Edit, the approval box showed a different hold from the one just edited. | In a browser run of the page. The automated tests had passed. | The box stays on the event of the last action |
+| On a phone, the approval box and filters made the page wider than the screen. | In a browser check at 390 px | The page's columns can no longer grow past the screen |
 
 ## Agent runs
 

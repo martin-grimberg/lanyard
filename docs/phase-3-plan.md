@@ -2,7 +2,7 @@
 
 Dec 29, 2026
 
-In phase 3 (Dec 31 to Jan 2), Lanyard judges each event for the signed-in student, chooses to skip it, ask a question or save the date, and adds an approved hold to Google Calendar. Nothing here is built yet.
+In phase 3 (planned for Dec 31 to Jan 2), Lanyard judges each event for the signed-in student, chooses to skip it, ask a question or save the date, and adds an approved hold to Google Calendar.
 
 **Done when**
 

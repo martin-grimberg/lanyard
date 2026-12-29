@@ -77,7 +77,7 @@ The agent acts in Calendar or Gmail only after approval.
 1. [Agent Identity with an AI Gateway](https://hamitaperim.com/m/2027-01-14-meetup-317834960), January 14 at 18:00, free and online. The student is free and interested in AI security, so the agent proposes a calendar hold.
 2. The same event for a student with an evening class. The agent finds the clash and looks for an alternative.
 3. [Deep Agent](https://deep-agent-2027.events.co.il/home), February 18. The page asks for a relevant role and gives no price for others. It lists a contact form but no email address, so the agent writes a short question to paste there.
-4. [Cybertech Global Tel Aviv](https://www.cybertechisrael.com/registration), January 25 to 27, for a student who gave no budget. The student pass costs ₪1,200 until January 10 and ₪1,500 after, so the agent asks about budget before deciding.
+4. [DataCraft 2027](https://www.datacraft.build/), March 31, for a student who gave no budget. It costs ₪290 until January 30, so the agent asks about budget before deciding.
 
 ## Course components
 

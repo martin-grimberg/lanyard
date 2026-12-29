@@ -29,10 +29,10 @@ The catalogue is the Google Sheet "Lanyard events".
 
 1. Create a project at [script.google.com](https://script.google.com/create) and name it Lanyard.
 2. In Project Settings, turn on "Show appsscript.json manifest file in editor".
-3. In the editor, replace the contents of `appsscript.json` and `Code.gs` with the files in `src/student/`. Add script files named `Gemini`, `Profile` and `Chat`, and an HTML file named `Index`, from the same folder. Then add the shared files from `src/shared/`: a script file named `Catalogue`, and HTML files named `Style` and `Badges`.
+3. In the editor, replace the contents of `appsscript.json` and `Code.gs` with the files in `src/student/`. Add script files named `Gemini`, `Profile`, `Chat`, `Calendar`, `Decisions` and `Agent`, and HTML files named `Index` and `Skill`, from the same folder. `Skill` holds plain text: delete everything the editor puts in a new HTML file first. Then add the shared files from `src/shared/`: a script file named `Catalogue`, and HTML files named `Style` and `Badges`.
 4. Create a Gemini key in [AI Studio](https://aistudio.google.com/apikey). In Project Settings, under Script Properties, add it as `GEMINI_API_KEY`. Never put it in a file or a chat. Add the catalogue's id as `CATALOGUE_SHEET_ID`.
 5. Choose Deploy, New deployment, Web app. Execute as "User accessing the web app". Access: "Anyone with Google account".
-6. Open the link and fill in the profile and ask a question. Under "Connections and activity", run each check. Close the page after "Daily check" and come back three minutes later.
+6. Open the link, fill in the profile and ask a question. Under "Connections and activity", tick the calendars that count for clashes and run each check. Close the page after "Daily check" and come back three minutes later.
 
 To use a different model, add a script property named `GEMINI_MODEL`.
 
@@ -53,6 +53,8 @@ The app keeps its own counts in `GEMINI_USE`. Days start at midnight Pacific tim
 Repeat steps 1 to 3 in a second project named Lanyard guest demo, with `Code.gs`, `Index.html` and `appsscript.json` from `src/guest/` and the same three shared files. Add `CATALOGUE_SHEET_ID` as a script property, but no Gemini key. Run `checkCatalogue` once in the editor and approve the one permission, which lets the demo read the public sheet. Deploy it as a web app that executes as "Me", with access for "Anyone".
 
 ## Updating
+
+`src/student/Skill.html` is a copy of `.claude/skills/evaluate-event/SKILL.md`. Change both together, or `npm test` fails. When `appsscript.json` gets a new permission, everyone approves access again the next time they open the app.
 
 A change in `src/shared/` must be pasted into both projects. After changing a file, choose Deploy, Manage deployments, Edit, New version. The link stays the same.
 
