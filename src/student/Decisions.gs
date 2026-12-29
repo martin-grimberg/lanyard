@@ -176,7 +176,7 @@ function propose_(event, check, chosenSlot) {
     description: [
       'You still need to register on the event page: ' + event.sourceUrl,
       event.deadline && 'Register by: ' + event.deadline + unsure('registration_deadline'),
-      'Price: ' + clean(event.price) + unsure('price_text', 'price_ils'),
+      'Price: ' + clean(event.price).replace(/^Price unknown$/, 'unknown') + unsure('price_text', 'price_ils'),
       allDay && 'Time not confirmed for one slot, so this is an all-day note.',
       !allDay && !chosenSlot && slot.timeDoubt && 'Time not confirmed by the organizer.',
       !allDay && !chosenSlot && slot.guessedEnd && 'The page gives no end time, so this blocks ' + DEFAULT_HOURS + ' hours.',

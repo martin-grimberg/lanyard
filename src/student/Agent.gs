@@ -325,7 +325,7 @@ function refusal_(run, event, decision, reason, question) {
 
 /** Code writes the questions about facts, so they always match the facts. */
 function questionText_(event, type, question) {
-  if (type === 'clash') return 'You already have something then. Go anyway?';
+  if (type === 'clash') return 'It clashes with something. Go anyway?';
   if (type === 'budget') {
     const unsure = event.unconfirmed.includes('price_ils') || event.unconfirmed.includes('price_text') ? ' (not confirmed)' : '';
     return 'It costs ₪' + event.priceIls.toLocaleString('en-US') + unsure + '. What’s the most you’d pay for one event?';

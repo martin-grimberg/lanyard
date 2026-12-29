@@ -54,7 +54,7 @@ test('a clash can’t be saved or called free, so the agent asks', () => {
   const { run, world, results, app } = agent(gemini);
   world.busy.primary = BUSY;
   const view = run();
-  assert.strictEqual(view.events.e1.ask.text, 'You already have something then. Go anyway?');
+  assert.strictEqual(view.events.e1.ask.text, 'It clashes with something. Go anyway?');
   assert.match(results(-1)[0].refused[0].why, /can’t say the student is free/);
   assert.match(results(-2)[0].refused[0].why, /busy then/);
   const after = app.answerQuestion({ eventId: 'e1', answer: 'yes' });
