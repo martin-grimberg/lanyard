@@ -12,7 +12,9 @@ const EVENTS_PER_CHECK = 8;
 const MAX_REASON = 400;
 const LONGEST_WAIT = 45; // Seconds to wait for a turn when the class fills the minute.
 /** The only grounds for a skip. Anything else, such as an unconfirmed time, is a catch to mention and not a reason to skip. */
-const SKIP_CAUSES = ['topic', 'audience', 'level', 'price', 'clash'];
+const SKIP_CAUSES = ['topic', 'audience', 'level', 'price'];
+/** Words that really keep people out. "For security leaders" only describes the talk. */
+const CLOSED_TO_OTHERS = /\b(only|members|faculty|employees|invitation|invited|restricted)\b|בלבד|מוזמנים|לחברי/i;
 const PATHS = ['skip', 'ask', 'save', 'write', 'alternative'];
 /** What a message to an organizer may ask about. Each one is checked against the sheet. */
 const UNCLEAR = ['access', 'price', 'registration'];
@@ -389,8 +391,10 @@ function refusal_(run, event, decision, reason, questions) {
     if (cause === 'price' && !/^over budget/.test(price)) {
       return 'The price doesn’t rule it out. Its price_check is: ' + price + '. Judge the cheapest ticket, and save or ask if the topic fits.';
     }
-    if (cause === 'clash' && (!time || time.status !== 'clash')) return 'The calendar check didn’t find a clash, so that can’t be the reason.';
     if (cause === 'audience' && !event.audience) return 'The audience is unknown, so it can’t rule the event out.';
+    if (cause === 'audience' && !run.answers[event.id] && !CLOSED_TO_OTHERS.test(event.audience + ' ' + event.status)) {
+      return 'The audience describes the talk and keeps nobody out. Name it as a catch and judge the topic. If the event clashes, call find_alternatives.';
+    }
     if (cause === 'level' && !event.level) return 'The level is unknown, so it can’t rule the event out. Name it as a catch, or ask with question_type fit.';
   }
   if (path === 'save') {

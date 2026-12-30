@@ -59,6 +59,7 @@ Phase 2 was planned in Claude Code's Plan Mode before any code was written. Clau
 | A clash was written three times on the same badge: in the question, the reason and the calendar line. | In the first live test of the agent | The question is shorter, and the skill tells the agent not to repeat what the app already shows |
 | After that fix, Lanyard still skipped Cybertech, now because its time wasn't confirmed. A written rule wasn't enough for the light model. | In the second live test, with another account | Every skip must name its cause from a short list, and code refuses it when the facts don't support it |
 | The phase 4 plan had the owner put a private email address in the event sheet for a test. The sheet is public. | While building phase 4 | The test uses the organizer's published address. The app only creates a draft, so nobody gets a message |
+| In the first run of the 10 path cases (9 of 10), Lanyard skipped a talk because it was "aimed at CTOs". The same talk was worth saving for a free evening. The skill already said that such an audience is no ban. | In the first live run of `runPathTests` | Code accepts "audience" as a cause only when the event really restricts who may come. A clash is no longer a cause either: it leads to an alternative or a question |
 
 ## Agent runs
 
