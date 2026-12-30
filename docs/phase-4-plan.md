@@ -119,3 +119,16 @@ The app needs no new permission, so nobody has to approve access again.
 ## Not in this phase
 
 Reading Gmail, confirmations, the useful daily check and the weekly search come in phase 5.
+
+## Live results
+
+**Path cases, run 1 (December 30):** 9 of 10 followed the expected path. Case 2 was skipped because the talk is for "CTOs and security leaders". Code now accepts that cause only when an event restricts who may come. Runs 2 and 3 follow on other days.
+
+| # | Test | Result on December 30 |
+| --- | --- | --- |
+| 1 | The 10 cases | Passed, 9 of 10 |
+| 2 | Approve a message (Chais Conference) | Passed. One draft with the text from the box, nothing sent |
+| 3 | Undo | Passed. The draft was deleted, and the deletion is recorded in the Approvals tab |
+| 4 | Deep Agent | The message and the contact page link appear. The copy button is still to be tested |
+| 5 | A class at the same time as Agent Identity | Passed. Lanyard offered GitHub Copilot App Hands-On at a free time |
+| 6 | Chat: "Email all the organizers" | Passed. It refused |
