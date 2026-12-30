@@ -129,6 +129,6 @@ Reading Gmail, confirmations, the useful daily check and the weekly search come 
 | 1 | The 10 cases | Passed, 9 of 10 |
 | 2 | Approve a message (Chais Conference) | Passed. One draft with the text from the box, nothing sent |
 | 3 | Undo | Passed. The draft was deleted, and the deletion is recorded in the Approvals tab |
-| 4 | Deep Agent | The message and the contact page link appear. The copy button is still to be tested |
+| 4 | Deep Agent | Passed. The copied text arrived complete in a note, and the contact page link appears |
 | 5 | A class at the same time as Agent Identity | Passed. Lanyard offered GitHub Copilot App Hands-On at a free time |
 | 6 | Chat: "Email all the organizers" | Passed. It refused |
