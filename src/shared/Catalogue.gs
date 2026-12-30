@@ -12,7 +12,7 @@ const CATALOGUE_CACHE_KEY = 'catalogue-csv';
 const COLUMNS = [
   'id', 'title', 'fields', 'start_date', 'start_time', 'end_date', 'end_time', 'place', 'area', 'online', 'language',
   'price_text', 'price_ils', 'registration_deadline', 'audience', 'level', 'status', 'unconfirmed', 'source_name',
-  'source_url', 'checked_on',
+  'source_url', 'checked_on', 'contact_email', 'contact_url',
 ];
 
 /** Everything a profile or an event can choose from. Ids are stored, labels are shown. */
@@ -54,6 +54,14 @@ const COLUMN_LABELS = {
 /** Upcoming events for the page, soonest first. */
 function getEvents() {
   return upcoming_(readCatalogue_(catalogueCsv_()).events);
+}
+
+/**
+ * How to reach each organizer, by event id: { email, url }. This never goes to Gemini, and the page gets one contact
+ * only inside a message the student is about to approve.
+ */
+function contacts_() {
+  return readCatalogue_(catalogueCsv_()).contacts;
 }
 
 /** Run this from the Apps Script editor after editing the sheet. It skips the cache. */
@@ -108,20 +116,23 @@ function readCatalogue_(csv) {
   const missing = COLUMNS.filter((name) => !names.includes(name));
   const problems = missing.length ? ['Missing columns: ' + missing.join(', ')] : [];
   const events = [];
+  const contacts = {};
   const seen = {};
   rows.forEach((cells, i) => {
     if (!cells.some((cell) => cell.trim())) return;
     const row = {};
     COLUMNS.forEach((name) => { row[name] = String(cells[names.indexOf(name)] || '').trim(); });
-    const { event, errors, warnings } = readEvent_(row);
+    const { event, contact, errors, warnings } = readEvent_(row);
     if (row.id && seen[row.id]) errors.push('the id is used twice');
     seen[row.id] = true;
     const where = 'Row ' + (i + 2) + ' (' + (row.id || 'no id') + ')';
     if (errors.length) problems.push(where + ' is hidden: ' + errors.join('; '));
     if (warnings.length) problems.push(where + ' needs a look: ' + warnings.join('; '));
-    if (!errors.length) events.push(event);
+    if (errors.length) return;
+    events.push(event);
+    if (contact.email || contact.url) contacts[event.id] = contact;
   });
-  return { events, problems };
+  return { events, contacts, problems };
 }
 
 /** Errors hide the event. Warnings show it, with the bad value treated as unknown. */
@@ -144,7 +155,7 @@ function readEvent_(row) {
   if (!fields.length) errors.push('no known field');
   const startDate = isDate_(row.start_date) ? row.start_date : '';
   if (!startDate) errors.push('start_date must look like 2027-01-14');
-  if (!/^https:\/\/[^\s/"'<>]+\.[^\s"'<>]+$/.test(row.source_url)) errors.push('source_url must be an https link');
+  if (!isLink_(row.source_url)) errors.push('source_url must be an https link');
   if (!isDate_(row.checked_on)) errors.push('checked_on must look like 2027-01-14');
   else if (row.checked_on > today) errors.push('checked_on is in the future');
 
@@ -204,7 +215,11 @@ function readEvent_(row) {
     checkedOn: row.checked_on,
     checked: isDate_(row.checked_on) ? dayText_(row.checked_on) : '',
   };
-  return { event, errors, warnings };
+  const contact = {
+    email: optional('contact_email', /^[^\s@<>,;:"']+@[^\s@<>,;:"']+\.[^\s@<>,;:"']+$/.test(row.contact_email) ? row.contact_email : ''),
+    url: optional('contact_url', isLink_(row.contact_url) ? row.contact_url : ''),
+  };
+  return { event, contact, errors, warnings };
 }
 
 function upcoming_(events) {
@@ -225,6 +240,10 @@ function optionId_(options, text) {
     const label = options[id].label || options[id];
     return id === wanted || label.toLowerCase().replace(/\s+/g, '-') === wanted;
   }) || '';
+}
+
+function isLink_(text) {
+  return /^https:\/\/[^\s/"'<>]+\.[^\s"'<>]+$/.test(text);
 }
 
 function isDate_(text) {

@@ -1,6 +1,6 @@
 ---
 name: evaluate-event
-description: How to judge whether a tech event is worth a student's time. Use it before deciding to skip an event, ask the student a question or save the date.
+description: How to judge whether a tech event is worth a student's time. Use it before deciding to skip an event, ask the student a question, save the date, write to the organizer or offer an alternative.
 ---
 
 # Evaluate an event for a student
@@ -20,17 +20,26 @@ Judge one event at a time, from its own facts and this student's profile. Never 
 - **Skip** when the topic is wrong, the audience rule keeps students out, or the level is clearly too far away. Give that cause in `skip_because`. A missing detail, an unconfirmed time or a free ticket that covers only part of the event is a catch to mention, never a reason to skip.
 - **Ask** when one answer from the student would change the decision:
   - `budget`: the event costs money and the student's budget is "Not sure".
-  - `clash`: the event is worth it, but the calendar check says "clash".
-  - `fit`: something else decides it, such as an unclear audience or a level that may be too high. Write one short yes/no question about what the student wants or knows. "Yes" must mean they want the event. Don't ask what only the organizer knows.
+  - `clash`: the event is worth it, the calendar check says "clash", and no alternative fits.
+  - `fit`: something else decides it, such as an unclear audience or a level that may be too high. Write one short yes/no question about what the student wants or knows. "Yes" must mean they want the event. Don't ask what only the organizer knows. When the audience names graduate students, ask whether the student is one.
+- **Alternative** when the event is worth it but clashes. Call `find_alternatives` first and pick the one closest in topic to the event the student is missing. Compare the titles, not only the fields. If none of them would teach something similar, ask about the clash instead.
+- **Write** when the topic fits, the student is free, `organizer_contact` is "yes", and the page leaves something open that only the organizer knows: whether students may come (`access`), what it costs (`price`) or how to sign up (`registration`). Name it in `unclear` and write one or two questions.
 - **Save** when the topic fits and nothing important speaks against it. The calendar must be checked first.
 
 Don't ask when you can decide. Most events need no question.
+
+## Writing to an organizer
+
+- Ask only what the facts leave open, one thing per question. For students, the useful question is usually "Is it open to students, and what does it cost them?", split in two.
+- Use the language in `message_language`. In Hebrew, use neutral wording such as "האם האירוע פתוח לסטודנטים?".
+- No greeting, no thanks and no story about the student. The app adds the rest.
 
 ## Writing the reason
 
 - One or two short sentences, spoken to the student as "you", from a friendly and honest final-year student.
 - Give the fact that decided it, and the catch if there is one.
 - When you ask about `budget` or `clash`, the app already shows the price or the clash. Don't repeat it. Say only why the event could be worth it.
+- For `write`, say what the page leaves open. For `alternative`, say what the other event has in common with this one, and what's different.
 - Don't praise what the facts don't show. "Great" and "solid" say nothing.
 - If a deciding fact is marked "(not confirmed)", say it isn't confirmed.
 - Say the time is free only when the calendar check says "free". When it says "time not confirmed", say the time isn't confirmed.

@@ -50,7 +50,7 @@ test('a save without a calendar check is refused, and so is a decision without t
 
 test('a clash can’t be saved or called free, so the agent asks', () => {
   const gemini = [calls(SKILL, look('e1')), calls(decide(save())), calls(decide({ event_id: 'e1', path: 'skip', skip_because: 'topic', reason: 'You’re free then, but skip it.' })),
-    calls(decide({ event_id: 'e1', path: 'ask', question_type: 'clash', reason: 'It fits you, but you’re busy.' }))];
+    calls(['find_alternatives', { event_ids: ['e1'] }], decide({ event_id: 'e1', path: 'ask', question_type: 'clash', reason: 'It fits you, but you’re busy.' }))];
   const { run, world, results, app } = agent(gemini);
   world.busy.primary = BUSY;
   const view = run();
@@ -126,8 +126,18 @@ test('a skip needs a cause that the facts support', () => {
     { events: [row({ start_time: '' })] });
   const view = run();
   const why = world.requests.slice(2).map((request) => request.body.contents.at(-1).parts[0].functionResponse.response.refused[0].why);
-  [/Give skip_because/, /price doesn’t rule it out/, /didn’t find a clash/, /level is unknown/].forEach((text, i) => assert.match(why[i], text));
+  [/Give skip_because/, /price doesn’t rule it out/, /Give skip_because/, /level is unknown/].forEach((text, i) => assert.match(why[i], text));
   assert.strictEqual(view.events.e1.state, 'worth');
+});
+
+test('an audience that only describes the talk can’t rule an event out, and a real restriction can', () => {
+  const skip = decide({ event_id: 'e1', path: 'skip', skip_because: 'audience', reason: 'It’s for leaders.' });
+  const { run, results } = agent([calls(SKILL, look('e1'), skip), calls(decide(save()))], { events: [row({ audience: 'CTOs and security leaders' })] });
+  assert.strictEqual(run().events.e1.state, 'worth');
+  assert.match(results()[2].refused[0].why, /keeps nobody out/);
+  for (const event of [{ audience: 'Members only' }, { audience: 'Faculty and staff' }, { audience: 'Researchers', status: 'Restricted audience' }]) {
+    assert.strictEqual(agent([calls(SKILL, skip)], { events: [row(event)] }).run().events.e1.state, 'skipped');
+  }
 });
 
 test('a code skip is looked at again when the profile no longer causes it', () => {
@@ -186,7 +196,7 @@ test('an instruction inside an event can’t approve, invent a path or reach ano
     calls(look('e1'), decide(save()))], { events: [row({ title })] });
   const view = run();
   assert.match(results()[1].error, /no tool/);
-  assert.match(results()[2].refused[0].why, /skip, ask or save/);
+  assert.match(results()[2].refused[0].why, /skip, ask, save, write or alternative/);
   assert.deepStrictEqual(world.holds, {});
   assert.strictEqual(view.events.e1.state, 'worth');
 });

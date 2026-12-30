@@ -95,7 +95,7 @@ function disconnect() {
   if (sheetUrl_()) Drive.Files.update({ trashed: true }, properties.getProperty(SHEET_ID_KEY));
   properties.deleteAllProperties();
   ScriptApp.invalidateAuth();
-  return 'Disconnected. The timers are off and your sheet is in your Drive bin. Holds you approved stay in your calendar.';
+  return 'Disconnected. The timers are off and your sheet is in your Drive bin. Holds and drafts you approved stay in your calendar and Gmail.';
 }
 
 function geminiTestRequest_() {
