@@ -50,7 +50,7 @@ test('a save without a calendar check is refused, and so is a decision without t
 
 test('a clash can’t be saved or called free, so the agent asks', () => {
   const gemini = [calls(SKILL, look('e1')), calls(decide(save())), calls(decide({ event_id: 'e1', path: 'skip', skip_because: 'topic', reason: 'You’re free then, but skip it.' })),
-    calls(decide({ event_id: 'e1', path: 'ask', question_type: 'clash', reason: 'It fits you, but you’re busy.' }))];
+    calls(['find_alternatives', { event_ids: ['e1'] }], decide({ event_id: 'e1', path: 'ask', question_type: 'clash', reason: 'It fits you, but you’re busy.' }))];
   const { run, world, results, app } = agent(gemini);
   world.busy.primary = BUSY;
   const view = run();
@@ -186,7 +186,7 @@ test('an instruction inside an event can’t approve, invent a path or reach ano
     calls(look('e1'), decide(save()))], { events: [row({ title })] });
   const view = run();
   assert.match(results()[1].error, /no tool/);
-  assert.match(results()[2].refused[0].why, /skip, ask or save/);
+  assert.match(results()[2].refused[0].why, /skip, ask, save, write or alternative/);
   assert.deepStrictEqual(world.holds, {});
   assert.strictEqual(view.events.e1.state, 'worth');
 });

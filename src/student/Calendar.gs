@@ -70,14 +70,14 @@ function busyTimes_(calendars, from, to) {
 
 /**
  * Checks one event or hold. `status` is "free", "clash" or "unknown". Only a known start time can be "free".
- * `note` is what the student sees.
+ * `note` is what the student sees. Only the path tests pass their own `busy`, for a made-up calendar.
  */
-function checkTime_(slot, calendars) {
+function checkTime_(slot, calendars, busy = busyTimes_) {
   if (!slot.start) return { status: 'unknown', note: 'Time not confirmed, so I can’t tell if you’re free.' };
   const from = instant_(slot.start);
   const to = instant_(slot.end);
   // Blocks that only touch don't clash.
-  const clash = busyTimes_(calendars, from, to).some(([start, end]) => start < to && end > from);
+  const clash = busy(calendars, from, to).some(([start, end]) => start < to && end > from);
   const doubt = [slot.timeDoubt && 'time not confirmed', slot.guessedEnd && 'no end time, so I checked ' + DEFAULT_HOURS + ' hours']
     .filter(Boolean).join(', ');
   return {

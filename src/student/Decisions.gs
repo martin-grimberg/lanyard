@@ -3,12 +3,15 @@
  *
  * "Decisions" and "Approvals" are tabs in the student's private sheet. A decision
  * row is never changed: the newest row of an event is its current state, so the tab
- * is both the memory and the log. A hold is created or deleted only here, after an
- * approval for that exact action is written to "Approvals".
+ * is both the memory and the log. A hold or a Gmail draft is created or deleted only
+ * here, after an approval for that exact action is written to "Approvals".
  */
 
-const DECISIONS = ['time', 'event_id', 'event', 'path', 'reason', 'question_type', 'question', 'answer', 'calendar', 'source', 'skill', 'result'];
-const APPROVALS = ['id', 'time', 'action', 'event_id', 'details', 'state'];
+const DECISIONS = ['time', 'event_id', 'event', 'path', 'reason', 'question_type', 'question', 'answer', 'calendar', 'source', 'skill', 'result', 'alternative'];
+const APPROVALS = ['id', 'time', 'action', 'event_id', 'details', 'state', 'draft_id'];
+/** What an approval row can be waiting for: a hold, a Gmail draft or a text to copy into a contact form. */
+const HOLD = ['create'];
+const MESSAGE = ['draft', 'copy'];
 const HISTORY_SHOWN = 20;
 const CODE_CHECK = 'none (code check)';
 const STUDENT = 'none (your choice)';
@@ -18,21 +21,26 @@ const knownTabs = {}; // Tabs seen in this run, so each new row doesn't ask agai
 const RESULTS = {
   Skipped: 'skipped', Cancelled: 'skipped', 'Waiting for an answer': 'ask', Answered: '', 'Waiting for approval': 'worth',
   'Brought back': 'worth', 'Hold removed': 'worth', 'Saved in Calendar': 'saved',
+  'Message waiting for approval': 'worth', 'Draft in Gmail': 'worth', 'Message copied': 'worth', 'Message cancelled': 'worth', 'Draft removed': 'worth',
+  'Alternative offered': 'ask', 'Swapped for an alternative': 'skipped',
 };
 
 /** Everything the page shows about decisions: one state per event, the proposals waiting for approval and the history. */
 function getDecisions() {
   if (!sheetUrl_()) return { events: {}, proposals: [], history: [] };
   const rows = readTab_('Decisions', DECISIONS);
+  const approvals = readTab_('Approvals', APPROVALS);
   const events = {};
   Object.values(latest_(rows)).forEach((row) => {
     if (!RESULTS[row.result]) return;
     events[row.event_id] = {
       state: RESULTS[row.result], result: row.result, path: row.path, reason: row.reason, calendar: row.calendar,
       ask: row.result === 'Waiting for an answer' ? { type: row.question_type, text: row.question } : null,
+      alternative: row.result === 'Alternative offered' ? row.alternative : '',
+      draft: approvals.some((item) => item.event_id === row.event_id && item.action === 'draft' && item.state === 'done'),
     };
   });
-  const proposals = readTab_('Approvals', APPROVALS).filter(open_).map(proposal_);
+  const proposals = approvals.filter(open_).map(proposal_);
   return {
     events, proposals,
     history: rows.slice(-HISTORY_SHOWN).reverse().map(({ time, event, path, reason, source, skill, result }) => (
@@ -56,7 +64,7 @@ function proposeHold(input) {
 /** Changes the time of a proposal. The old proposal stops being valid and a new one takes its place. */
 function editHold(input) {
   return exclusive_(() => {
-    const old = findProposal_(input, ['waiting']);
+    const old = findProposal_(input, ['waiting'], HOLD);
     const event = findEvent_({ eventId: old.event_id });
     const { date, start, end } = input;
     const lastDay = event.endDate || event.startDate;
@@ -73,7 +81,7 @@ function editHold(input) {
 function approveHold(input) {
   return exclusive_(() => {
     // "approved" means an earlier try stopped halfway. The hold keeps the same id, so trying again is safe.
-    const row = findProposal_(input, ['waiting', 'approved', 'done']);
+    const row = findProposal_(input, ['waiting', 'approved', 'done'], HOLD);
     if (row.state === 'done') return getDecisions();
     const event = findEvent_({ eventId: row.event_id });
     const details = JSON.parse(row.details);
@@ -92,6 +100,10 @@ function approveHold(input) {
     insertHold_(row.id, details);
     setState_(row, 'done');
     decide_(event, { path: 'save', reason: 'You approved it: ' + details.whenText + '.', calendar: details.note, skill: STUDENT, result: 'Saved in Calendar' });
+    // The events this one stands in for are settled too.
+    Object.values(latest_(readTab_('Decisions', DECISIONS))).filter((item) => item.result === 'Alternative offered' && item.alternative === event.id)
+      .forEach((item) => decide_({ id: item.event_id, title: item.event, sourceUrl: item.source },
+        { path: 'alternative', reason: 'You took ' + event.title + ' instead.', skill: STUDENT, result: 'Swapped for an alternative' }));
     return { ...getDecisions(), done: { eventId: event.id, title: event.title, whenText: details.whenText, url: event.sourceUrl } };
   });
 }
@@ -115,6 +127,96 @@ function undoHold(input) {
     decide_(event, { path: 'save', reason: hold ? 'You took the hold out of your calendar.' : 'The hold was already gone from your calendar.',
       skill: STUDENT, result: 'Hold removed' });
     return getDecisions();
+  });
+}
+
+/** Changes the text of a message. The recipient and subject stay. The old text stops being valid. */
+function editMessage(input) {
+  return exclusive_(() => {
+    const old = findProposal_(input, ['waiting'], MESSAGE);
+    const text = String(input.text || '').replace(/\r/g, '').trim();
+    if (!text) throw new Error('The message is empty.');
+    if (text.length > MAX_MAIL) throw new Error('That’s too long. Keep it under ' + MAX_MAIL + ' characters.');
+    closeProposals_(old.event_id, 'replaced');
+    addProposal_(old.action, old.event_id, { ...JSON.parse(old.details), text, edited: true });
+    return getDecisions();
+  });
+}
+
+/**
+ * Records the approval, then creates that exact draft in Gmail and reads it back. Nothing is ever sent.
+ * For a contact form there is nothing to create: the page copied the text, and this only records it.
+ */
+function approveMessage(input) {
+  return exclusive_(() => {
+    const row = findProposal_(input, ['waiting', 'approved', 'done'], MESSAGE);
+    if (row.state === 'done') return getDecisions();
+    const event = findEvent_({ eventId: row.event_id });
+    const details = JSON.parse(row.details);
+    const contact = contacts_()[event.id];
+    if (!contact || (row.action === 'draft' ? contact.email !== details.to : contact.url !== details.form)) {
+      closeProposals_(event.id, 'replaced');
+      if (contact) proposeMessage_(event, details.questions, contact);
+      else decide_(event, { path: 'write', reason: 'The organizer’s contact is gone from my list.', skill: CODE_CHECK, result: 'Message cancelled' });
+      return { ...getDecisions(), message: contact ? 'The organizer’s contact changed, so I wrote the message again. Look at it once more.'
+        : 'I don’t have a contact for this event any more, so I stopped. Nothing was written.' };
+    }
+    if (row.state === 'waiting' && details.eventWhen !== event.when) {
+      proposeMessage_(event, details.questions, contact);
+      return { ...getDecisions(), message: 'The event’s time changed since I wrote this, so here’s a new message. Look at it again.' };
+    }
+    let draftId = '';
+    if (row.action === 'draft') {
+      // "approved" means an earlier try stopped halfway, so its draft may already be there.
+      if (row.state === 'approved') draftId = findDraft_(row.id, details);
+      else setState_(row, 'approved');
+      draftId = draftId || createDraft_(row.id, details);
+      const draft = readDraft_(draftId);
+      if (!draft || !sameDraft_(draft, details)) {
+        throw new Error('Gmail didn’t confirm the draft, so I won’t say it’s there. Look in your drafts, or try again.');
+      }
+    }
+    setState_(row, 'done', draftId);
+    decide_(event, { path: 'write', skill: STUDENT, ...(draftId
+      ? { reason: 'You approved the draft to ' + details.to + '. You send it from Gmail.', result: 'Draft in Gmail' }
+      : { reason: 'You copied the message for the organizer’s contact page. I can’t see whether you sent it.', result: 'Message copied' }) });
+    return { ...getDecisions(), done: { kind: row.action, eventId: event.id, title: event.title, to: details.to, url: details.form } };
+  });
+}
+
+/** Drops a message. The event itself stays on the list. */
+function cancelMessage(input) {
+  return exclusive_(() => {
+    const event = findEvent_({ eventId: findProposal_(input, ['waiting', 'approved'], MESSAGE).event_id });
+    closeProposals_(event.id, 'cancelled');
+    decide_(event, { path: 'write', reason: 'You didn’t want to write to the organizer.', skill: STUDENT, result: 'Message cancelled' });
+    return getDecisions();
+  });
+}
+
+/** Undo for a draft. Recorded as the approval to delete that one draft. Asks first if the student changed it. */
+function undoDraft(input) {
+  return exclusive_(() => {
+    const event = findEvent_(input);
+    const row = readTab_('Approvals', APPROVALS).filter((item) => (
+      item.event_id === event.id && item.action === 'draft' && item.state === 'done')).pop();
+    if (!row) throw new Error('I have no draft for that event.');
+    const draft = readDraft_(row.draft_id);
+    if (draft && !sameDraft_(draft, JSON.parse(row.details)) && input.sure !== true) {
+      return { ...getDecisions(), confirm: { kind: 'draft', eventId: event.id, message: 'You changed this draft in Gmail. Delete it anyway?' } };
+    }
+    if (draft) {
+      const undo = { id: newId_(), time: now_(), action: 'delete', event_id: event.id, details: JSON.stringify({ draft: row.draft_id }), state: 'approved', draft_id: '' };
+      addRow_('Approvals', APPROVALS, undo);
+      removeDraft_(row.draft_id);
+      setState_(findRow_(undo.id), 'done');
+    }
+    setState_(row, 'undone', row.draft_id);
+    // A hold for the same event keeps its own state.
+    const latest = latest_(readTab_('Decisions', DECISIONS))[event.id];
+    const reason = draft ? 'You took the draft out of Gmail.' : 'The draft was already gone from Gmail. You sent it or deleted it.';
+    if (latest.result === 'Draft in Gmail') decide_(event, { path: 'write', reason, skill: STUDENT, result: 'Draft removed' });
+    return { ...getDecisions(), message: reason };
   });
 }
 
@@ -184,44 +286,65 @@ function propose_(event, check, chosenSlot) {
     ].filter(Boolean).join('\n'),
     check: check.status, note: check.note, eventWhen: event.when, edited: Boolean(chosenSlot),
   };
+  addProposal_('create', event.id, details);
+}
+
+/** Writes the exact message for the student to approve. An email address wins over a contact form. */
+function proposeMessage_(event, questions, contact) {
+  closeProposals_(event.id, 'replaced');
+  addProposal_(contact.email ? 'draft' : 'copy', event.id, {
+    ...message_(event, questions), to: contact.email, form: contact.email ? '' : contact.url, questions, eventWhen: event.when,
+  });
+}
+
+function addProposal_(action, eventId, details) {
   addRow_('Approvals', APPROVALS, {
-    id: newId_(), time: now_(), action: 'create', event_id: event.id, details: JSON.stringify(details), state: 'waiting',
+    id: newId_(), time: now_(), action, event_id: eventId, details: JSON.stringify(details), state: 'waiting', draft_id: '',
   });
 }
 
 /** What the page shows. `code` ties an approval to these exact details. */
 function proposal_(row) {
   const details = JSON.parse(row.details);
+  if (MESSAGE.includes(row.action)) {
+    const { to, form, subject, text } = details;
+    return { kind: row.action, id: row.id, code: code_(row.details), eventId: row.event_id, to, form, subject, text, retry: row.state === 'approved' };
+  }
   return {
-    id: row.id, code: code_(row.details), eventId: row.event_id, title: details.title, whenText: details.whenText, allDay: details.allDay,
+    kind: 'hold', id: row.id, code: code_(row.details), eventId: row.event_id, title: details.title, whenText: details.whenText, allDay: details.allDay,
     start: details.start, end: details.end, firstDay: details.firstDay, lastDay: details.lastDay,
     place: details.place, description: details.description, check: details.check, note: details.note, retry: row.state === 'approved',
   };
 }
 
-function findProposal_(input, states) {
+function findProposal_(input, states, actions) {
+  const thing = actions === MESSAGE ? 'message' : 'hold';
   const row = findRow_(String((input || {}).id));
-  if (!row || row.action !== 'create' || !states.includes(row.state)) throw new Error('That hold isn’t waiting for you any more. Refresh the page.');
-  if (code_(row.details) !== input.code) throw new Error('This isn’t the hold you were shown, so I stopped. Refresh the page and look again.');
+  if (!row || !actions.includes(row.action) || !states.includes(row.state)) throw new Error('That ' + thing + ' isn’t waiting for you any more. Refresh the page.');
+  if (code_(row.details) !== input.code) throw new Error('This isn’t the ' + thing + ' you were shown, so I stopped. Refresh the page and look again.');
   return row;
 }
 
 function open_(row) {
-  return row.action === 'create' && (row.state === 'waiting' || row.state === 'approved');
+  return [...HOLD, ...MESSAGE].includes(row.action) && (row.state === 'waiting' || row.state === 'approved');
 }
 
 function closeProposals_(eventId, state) {
   readTab_('Approvals', APPROVALS).filter((row) => row.event_id === eventId && open_(row)).forEach((row) => {
-    // An approval that stopped halfway may already have a hold behind it. Take that out first.
-    if (row.state === 'approved') removeHold_(row.id);
+    // An approval that stopped halfway may already have a hold or a draft behind it. Take that out first.
+    if (row.state === 'approved' && row.action === 'create') removeHold_(row.id);
+    if (row.state === 'approved' && row.action === 'draft') {
+      const draftId = findDraft_(row.id, JSON.parse(row.details));
+      if (draftId) removeDraft_(draftId);
+    }
     setState_(row, state);
   });
 }
 
-function decide_(event, { path, reason, questionType = '', question = '', answer = '', calendar = '', skill, result }) {
+function decide_(event, { path, reason, questionType = '', question = '', answer = '', calendar = '', alternative = '', skill, result }) {
   addRow_('Decisions', DECISIONS, {
     time: now_(), event_id: event.id, event: event.title, path, reason, question_type: questionType, question, answer, calendar,
-    source: event.sourceUrl, skill, result,
+    source: event.sourceUrl, skill, result, alternative,
   });
 }
 
@@ -236,14 +359,18 @@ function findRow_(id) {
   return readTab_('Approvals', APPROVALS).find((row) => row.id === id);
 }
 
-function setState_(row, state) {
-  Sheets.Spreadsheets.Values.update({ values: [[state]] }, sheetId_(), 'Approvals!F' + row.line, { valueInputOption: 'RAW' });
+function setState_(row, state, draftId = '') {
+  Sheets.Spreadsheets.Values.update({ values: [[state, draftId]] }, sheetId_(), 'Approvals!F' + row.line + ':G' + row.line, { valueInputOption: 'RAW' });
 }
 
 /** Rows as objects, with their line in the sheet. A tab that doesn't exist yet has no rows. */
 function readTab_(tab, columns) {
   try {
     const values = Sheets.Spreadsheets.Values.get(sheetId_(), tabRange_(tab, columns)).values || [];
+    // A sheet from an earlier version of the app gets the headers of the new columns.
+    if (values.length && values[0].length < columns.length) {
+      Sheets.Spreadsheets.Values.update({ values: [columns] }, sheetId_(), tab + '!A1', { valueInputOption: 'RAW' });
+    }
     return values.map((cells, i) => {
       const row = { line: i + 1 };
       columns.forEach((name, at) => { row[name] = String(cells[at] || ''); });

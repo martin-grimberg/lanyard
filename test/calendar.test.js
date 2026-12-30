@@ -93,7 +93,7 @@ test('proposing adds nothing to Calendar. Approving adds exactly the hold that w
   assert.strictEqual(saved.attendees, undefined);
   assert.strictEqual(view.events.e1.state, 'saved');
   assert.strictEqual(view.proposals.length, 0);
-  assert.deepStrictEqual(world.tabs.Approvals[1].at(-1), 'done');
+  assert.deepStrictEqual(world.tabs.Approvals[1][5], 'done');
 });
 
 test('a double click adds one hold', () => {
@@ -171,7 +171,7 @@ test('Undo is recorded, removes the hold and lets the student save it again', ()
   assert.strictEqual(live().length, 0);
   assert.strictEqual(view.events.e1.state, 'worth');
   const undo = world.tabs.Approvals.find((cells) => cells[2] === 'delete');
-  assert.strictEqual(undo.at(-1), 'done');
+  assert.strictEqual(undo[5], 'done');
   assert.throws(() => app.undoHold({ eventId: 'e1' }), /no saved hold/);
   app.approveHold(key(propose()));
   assert.strictEqual(live().length, 1);
@@ -195,9 +195,9 @@ test('Undo leaves an event alone if Lanyard did not make it', () => {
   assert.strictEqual(live().length, 1);
 });
 
-test('only Decisions.gs can create or delete a hold, and public functions end without "_"', () => {
+test('only Decisions.gs can create or delete a hold or a draft, and public functions end without "_"', () => {
   const source = (name) => readFileSync('src/student/' + name + '.gs', 'utf8');
-  for (const name of ['Agent', 'Chat', 'Code', 'Profile', 'Gemini']) {
-    assert.ok(!/insertHold_|removeHold_|Calendar\.Events/.test(source(name)), name);
+  for (const name of ['Agent', 'Chat', 'Code', 'Profile', 'Gemini', 'PathTests']) {
+    assert.ok(!/insertHold_|removeHold_|createDraft_|removeDraft_|Calendar\.Events|Drafts\./.test(source(name)), name);
   }
 });

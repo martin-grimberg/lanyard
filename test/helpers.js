@@ -9,7 +9,7 @@ const HEADER = EVENTS_CSV.split('\n')[0];
 
 const APPS = {
   student: ['shared/Catalogue.gs', 'student/Code.gs', 'student/Gemini.gs', 'student/Profile.gs', 'student/Chat.gs',
-    'student/Calendar.gs', 'student/Decisions.gs', 'student/Agent.gs'],
+    'student/Calendar.gs', 'student/Decisions.gs', 'student/Mail.gs', 'student/Agent.gs', 'student/PathTests.gs'],
   guest: ['shared/Catalogue.gs', 'guest/Code.gs'],
 };
 
@@ -36,6 +36,7 @@ function load({ app = 'student', settings = {}, gemini, csv = EVENTS_CSV, now = 
     triggers: [], rows: [], tabs: {}, files: {}, user: {}, userKey: 'user-1', cache: {}, requests: [], catalogueReads: 0,
     scriptLocked: false, userLocked: false, authorized: true, slept: 0,
     calendars: [{ id: 'noa@example.com', summary: 'Noa', primary: true, accessRole: 'owner' }], busy: {}, holds: {}, inserts: 0, calendarDown: 0, uuid: 0,
+    drafts: {}, draftsMade: 0,
   };
   const lock = (name) => () => {
     const mine = { held: false };
@@ -87,11 +88,31 @@ function load({ app = 'student', settings = {}, gemini, csv = EVENTS_CSV, now = 
         remove: (calendar, id) => { up(); world.holds[id].status = 'cancelled'; },
       },
     },
+    Gmail: { Users: {
+      Drafts: {
+        create: ({ message }) => {
+          const id = 'r-' + (++world.draftsMade);
+          world.drafts[id] = Buffer.from(message.raw, 'base64url').toString();
+          return { id };
+        },
+        get: (me, id) => {
+          if (!world.drafts[id]) throw new Error('Requested entity was not found.');
+          const [head, body] = world.drafts[id].split('\r\n\r\n');
+          const headers = head.replace(/\r\n /g, ' ').split('\r\n').map((line) => ({ name: line.split(': ')[0], value: line.slice(line.indexOf(': ') + 2) }));
+          return { id, message: { payload: { mimeType: 'text/plain', headers, body: { data: [...Buffer.from(body, 'base64')] } } } };
+        },
+        list: (me, { q }) => ({ drafts: Object.keys(world.drafts).filter((id) => world.drafts[id].includes('To: ' + q.slice(3) + '\r\n')).map((id) => ({ id })) }),
+        remove: (me, id) => { delete world.drafts[id]; },
+      },
+    } },
     LockService: { getUserLock: lock('userLocked'), getScriptLock: lock('scriptLocked') },
     Session: { getTemporaryActiveUserKey: () => world.userKey, getActiveUser: () => ({ getEmail: () => 'noa@example.com' }) },
     Utilities: {
       DigestAlgorithm: { SHA_256: 'sha256' },
       computeDigest: (algorithm, text) => [...createHash(algorithm).update(text).digest()],
+      base64Encode: (text) => Buffer.from(text).toString('base64'),
+      base64Decode: (text) => [...Buffer.from(text, 'base64')],
+      newBlob: (bytes) => ({ getDataAsString: () => Buffer.from(bytes).toString() }),
       base64EncodeWebSafe: (bytes) => Buffer.from(bytes).toString('base64url'),
       formatDate: (date, timeZone, pattern) => {
         const text = new Intl.DateTimeFormat('sv-SE', { timeZone, dateStyle: 'short', timeStyle: 'short' }).format(date);
@@ -118,9 +139,10 @@ function load({ app = 'student', settings = {}, gemini, csv = EVENTS_CSV, now = 
         },
         update: (body, id, range) => {
           const [tab, cells] = range.split('!');
-          const cell = /^([A-Z])([2-9]|\d\d+)$/.exec(cells);
-          if (cell) world.tabs[tab][cell[2] - 1][cell[1].charCodeAt(0) - 65] = body.values[0][0];
-          else world.tabs[tab] = JSON.parse(JSON.stringify(body.values));
+          const cell = /^([A-Z])(\d+)(:[A-Z]\d+)?$/.exec(cells);
+          if (!cell || body.values.length > 1) { world.tabs[tab] = JSON.parse(JSON.stringify(body.values)); return; }
+          const line = world.tabs[tab][cell[2] - 1] || (world.tabs[tab][cell[2] - 1] = []);
+          body.values[0].forEach((value, i) => { line[cell[1].charCodeAt(0) - 65 + i] = value; });
         },
         get: (id, range) => {
           const tab = range.split('!')[0];
