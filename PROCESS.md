@@ -19,6 +19,10 @@ Updated during the build.
 | Dec 29, 2026 | One check covers up to 8 events and should need 2 or 3 Gemini requests | One request per event would use up a student's 20 a day in two checks |
 | Dec 29, 2026 | Students tick the calendars that count for clashes, which needs one more read-only permission | Classes are often in a second calendar, and the first version read only the main one |
 | Dec 29, 2026 | DataCraft replaces Cybertech as the PRD's "ask about budget" example | Cybertech has a free pass until January 10, so budget no longer decides it |
+| Dec 30, 2026 | The app creates Gmail drafts and never sends them | The student sees the final email in Gmail, and one permission covers it |
+| Dec 30, 2026 | Organizer contacts live in two sheet columns that Gemini never sees | A model can invent an address, and text on an event page could suggest one |
+| Dec 30, 2026 | Code writes the message, and Gemini adds only one or two questions | The recipient, event and date must be right, and no personal detail should slip in |
+| Dec 30, 2026 | Code refuses to save an event with no published price when its organizer can be asked | The light model ignores written rules, as phase 3 showed |
 
 ### Plan Mode
 
@@ -54,6 +58,7 @@ Phase 2 was planned in Claude Code's Plan Mode before any code was written. Clau
 | Lanyard skipped Cybertech because of a ₪1,200 student pass, although the same reason mentioned the free exhibition pass. | In the first live test of the agent | The skill now says to judge the cheapest ticket a student can get |
 | A clash was written three times on the same badge: in the question, the reason and the calendar line. | In the first live test of the agent | The question is shorter, and the skill tells the agent not to repeat what the app already shows |
 | After that fix, Lanyard still skipped Cybertech, now because its time wasn't confirmed. A written rule wasn't enough for the light model. | In the second live test, with another account | Every skip must name its cause from a short list, and code refuses it when the facts don't support it |
+| The phase 4 plan had the owner put a private email address in the event sheet for a test. The sheet is public. | While building phase 4 | The test uses the organizer's published address. The app only creates a draft, so nobody gets a message |
 
 ## Agent runs
 

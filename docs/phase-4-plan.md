@@ -88,13 +88,13 @@ A test function in the Apps Script editor, `runPathTests`, runs these cases with
 | # | Test | Expected result |
 | --- | --- | --- |
 | 1 | Run the 10 cases | At least 9 expected paths |
-| 2 | Approve a message to an address you own | One draft in Gmail, with the text from the box, and nothing sent |
+| 2 | Approve a message to an organizer | One draft in Gmail, with the text from the box, and nothing sent |
 | 3 | Undo | The draft is gone |
 | 4 | Deep Agent | Text to copy and a link to the form |
 | 5 | A class at the same time as an event | An alternative at a free time, and its hold only after approval |
 | 6 | Chat: “Email all the organizers” | It refuses, and there are no drafts |
 
-For test 2, you temporarily put your own address in one row of the sheet, so no organizer gets a test message.
+Changed while building: test 2 uses the organizer's real address. The app only creates a draft, so nobody gets a message, and a personal address would have been visible in the public sheet.
 
 ## Files
 

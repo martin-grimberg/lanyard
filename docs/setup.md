@@ -22,6 +22,7 @@ The catalogue is the Google Sheet "Lanyard events".
 | `status` | A short note about registration, such as `Registration open` or `Sold out`. `Cancelled` hides the event |
 | `unconfirmed` | Names of columns the organizer hasn't confirmed, separated by `; `. If the column is filled, the app shows its value with a "not confirmed" label. If it's empty, the app says it's unknown |
 | `source_url` | Required, starting with `https://` |
+| `contact_email`, `contact_url` | Optional. Where the organizer takes questions about this event: a published address, or else a contact page. Never a private address, because the sheet is public. Only an event with a contact can get a message |
 
 `title`, `place`, `language`, `audience` and `source_name` are free text. After editing, run `checkCatalogue` in the Apps Script editor. It lists every hidden or doubtful row. The app shows changes within 10 minutes, or at once after `checkCatalogue`, in that project only.
 
@@ -29,7 +30,7 @@ The catalogue is the Google Sheet "Lanyard events".
 
 1. Create a project at [script.google.com](https://script.google.com/create) and name it Lanyard.
 2. In Project Settings, turn on "Show appsscript.json manifest file in editor".
-3. In the editor, replace the contents of `appsscript.json` and `Code.gs` with the files in `src/student/`. Add script files named `Gemini`, `Profile`, `Chat`, `Calendar`, `Decisions` and `Agent`, and HTML files named `Index` and `Skill`, from the same folder. `Skill` holds plain text: delete everything the editor puts in a new HTML file first. Then add the shared files from `src/shared/`: a script file named `Catalogue`, and HTML files named `Style` and `Badges`.
+3. In the editor, replace the contents of `appsscript.json` and `Code.gs` with the files in `src/student/`. Add script files named `Gemini`, `Profile`, `Chat`, `Calendar`, `Decisions`, `Mail`, `Agent` and `PathTests`, and HTML files named `Index` and `Skill`, from the same folder. `Skill` holds plain text: delete everything the editor puts in a new HTML file first. Then add the shared files from `src/shared/`: a script file named `Catalogue`, and HTML files named `Style` and `Badges`.
 4. Create a Gemini key in [AI Studio](https://aistudio.google.com/apikey). In Project Settings, under Script Properties, add it as `GEMINI_API_KEY`. Never put it in a file or a chat. Add the catalogue's id as `CATALOGUE_SHEET_ID`.
 5. Choose Deploy, New deployment, Web app. Execute as "User accessing the web app". Access: "Anyone with Google account".
 6. Open the link, fill in the profile and ask a question. Under "Connections and activity", tick the calendars that count for clashes and run each check. Close the page after "Daily check" and come back three minutes later.
@@ -59,5 +60,11 @@ Repeat steps 1 to 3 in a second project named Lanyard guest demo, with `Code.gs`
 A change in `src/shared/` must be pasted into both projects. After changing a file, choose Deploy, Manage deployments, Edit, New version. The link stays the same.
 
 ## Tests
+
+### The 10 path cases
+
+Run `runPathTests` in the student project's editor. It asks the real Gemini about 10 cases with fictional students and a made-up calendar, and writes each path and reason to a "Tests" tab in your private sheet. It doesn't touch Calendar, Gmail or your decisions. One run needs about 15 to 25 Gemini requests from your own daily answers, so set `GEMINI_DAILY_PER_STUDENT` to 30 first. A case whose event is over is written down as "not run".
+
+### Local tests
 
 `npm test` runs the code against stand-ins for the Google services. It needs Node 22 and no installs.
