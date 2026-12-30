@@ -58,6 +58,10 @@
   .times label { display: grid; gap: 4px; font: 600 15px Rubik, sans-serif; }
   .times input { min-height: 46px; border: 2.5px solid var(--ink); border-radius: 14px; padding: 0 12px; font: 400 16px Heebo, sans-serif;
     color: var(--ink); background: #FFF; }
+  .mail { white-space: pre-line; border: 2px solid var(--ink); border-radius: 14px; background: #FFF; padding: 12px 16px; }
+  .mail-form { display: grid; gap: 10px; }
+  .mail-form textarea { width: 100%; min-height: 220px; border: 2.5px solid var(--ink); border-radius: 14px; padding: 12px 16px; resize: vertical;
+    font: 400 16px/1.5 Heebo, sans-serif; color: var(--ink); background: #FFF; }
   .calendars { display: grid; gap: 4px; margin: 8px 0; }
   .calendars label { min-height: 44px; display: flex; align-items: center; gap: 10px; }
   .calendars input { width: 20px; height: 20px; accent-color: var(--ink); flex: none; }
@@ -85,7 +89,7 @@
         </form>
       </section>
       <section id="events" tabindex="-1" aria-label="Events" style="display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px">
-        <div id="hold" class="box callout" tabindex="-1" role="region" aria-label="Hold for your calendar" hidden></div>
+        <div id="hold" class="box callout" tabindex="-1" role="region" aria-label="Waiting for your yes" hidden></div>
         <div id="agent-bar" class="bar" hidden>
           <button id="check" type="button"><span id="check-icon" style="display: flex"></span>Check my events</button>
           <p id="agent-status" role="status"></p>
@@ -96,7 +100,7 @@
       </section>
       <details class="box">
         <summary>Connections and activity</summary>
-        <p>I add a hold to your calendar only after you approve it. I never read the names of your calendar events.</p>
+        <p>I add a hold to your calendar, or a draft to your Gmail, only after you approve it. I never send an email, and I never read the names of your calendar events.</p>
         <div class="check" style="margin-top: 14px"><div><h3 id="calendars-title" tabindex="-1">Calendars I check for clashes</h3>
           <p>Tick every calendar with your classes, work or exams. Google tells me only when you’re busy.</p>
           <form id="calendars-form"><div id="calendars" class="calendars" role="group" aria-labelledby="calendars-title"></div>
@@ -107,7 +111,7 @@
         <div id="checks" style="margin-top: 14px"></div>
         <div class="check"><div><h3>Activity</h3><p id="sheet"></p><ul id="log"></ul></div><button class="quiet" id="refresh" type="button">Refresh</button></div>
         <div class="check"><div><h3>Disconnect</h3>
-          <p id="disconnect-result" role="status">Stops the timers, bins your Lanyard sheet with your profile, and removes the app’s access. Holds you approved stay in your calendar, so undo them first if you don’t want them.</p>
+          <p id="disconnect-result" role="status">Stops the timers, bins your Lanyard sheet with your profile, and removes the app’s access. Holds and drafts you approved stay in your calendar and Gmail, so undo them first if you don’t want them.</p>
         </div><button class="quiet" id="disconnect" type="button">Disconnect</button></div>
       </details>
     </main>
@@ -379,8 +383,8 @@
     render();
     state.fresh = '';
     say($('agent-status'), message, failed || (view && view.problem) ? 'bad' : '');
-    if (['approveHold', 'undoHold', 'editHold', 'proposeHold'].includes(name) && !failed && !$('hold').hidden) $('hold').focus();
-    if (name === 'skipEvent' || (name === 'undoHold' && $('hold').hidden)) $('events').focus({ preventScroll: true });
+    if (['approveHold', 'undoHold', 'editHold', 'proposeHold', 'approveMessage', 'editMessage', 'undoDraft'].includes(name) && !failed && !$('hold').hidden) $('hold').focus();
+    if (['skipEvent', 'cancelMessage'].includes(name) || (['undoHold', 'undoDraft'].includes(name) && $('hold').hidden)) $('events').focus({ preventScroll: true });
   }
 
   function summary(view) {
@@ -397,14 +401,21 @@
     const proposal = state.view.proposals.find((item) => item.eventId === eventId);
     const skip = () => action('Skip', () => act('skipEvent', { eventId }, eventId));
     const answer = (text, value) => action(text, () => act('answerQuestion', { eventId, answer: value }, eventId, 'Thinking about it…'));
-    const base = { why: decision.reason, calendar: decision.calendar, fresh: state.fresh === eventId, actions: [] };
+    const save = (text, id) => action(text, () => act('proposeHold', { eventId: id }, id), 'main');
+    const undoDraft = decision.draft ? [action('Undo the draft', () => act('undoDraft', { eventId }, eventId))] : [];
+    const base = { why: decision.reason, calendar: decision.calendar, fresh: state.fresh === eventId, actions: undoDraft };
     if (decision.state === 'saved') {
       return { ...base, verdict: 'Done.', why: 'It’s in your calendar. You still need to register on the event page.', stamp: 'Saved', stampKind: 'saved',
-        actions: [action('Undo', () => act('undoHold', { eventId }, eventId))] };
+        actions: [action('Undo', () => act('undoHold', { eventId }, eventId)), ...undoDraft] };
     }
     if (decision.state === 'skipped') {
-      return { ...base, verdict: decision.result === 'Cancelled' ? 'Okay, not that one.' : 'My advice: skip it.', stamp: 'Skipped', stampKind: 'skipped',
-        actions: [action('Bring it back', () => act('bringBack', { eventId }, eventId))] };
+      return { ...base, verdict: decision.result === 'Cancelled' ? 'Okay, not that one.' : /^Swapped/.test(decision.result) ? 'You found a better time.' : 'My advice: skip it.', stamp: 'Skipped', stampKind: 'skipped',
+        actions: [action('Bring it back', () => act('bringBack', { eventId }, eventId)), ...undoDraft] };
+    }
+    if (decision.state === 'ask' && !decision.ask) {
+      const other = state.events.find((item) => item.id === decision.alternative);
+      return { ...base, verdict: other ? 'You’re busy then. How about this one?' : 'You’re busy then. Go anyway?', other,
+        actions: [...(other ? [save('Look at it', other.id)] : []), action('Go anyway', () => act('proposeHold', { eventId }, eventId)), skip()] };
     }
     if (decision.state === 'ask') {
       const buttons = decision.ask.type === 'budget'
@@ -412,9 +423,10 @@
         : decision.ask.type === 'clash' ? [answer('Go anyway', 'yes'), answer('Skip', 'no')] : [answer('Yes', 'yes'), answer('No', 'no')];
       return { ...base, verdict: decision.ask.text, actions: buttons };
     }
-    return { ...base, verdict: 'Worth your time.', actions: [proposal
-      ? action('Look at the hold', () => { state.hold = proposal.id; state.done = state.confirm = null; state.editing = false; render(); $('hold').scrollIntoView({ block: 'nearest' }); $('hold').focus({ preventScroll: true }); }, 'main')
-      : action('Save the date', () => act('proposeHold', { eventId }, eventId), 'main'), skip()] };
+    const verdict = { 'Message waiting for approval': 'Worth asking about.', 'Draft in Gmail': 'The draft is in your Gmail.', 'Message copied': 'You have the message.' }[decision.result];
+    return { ...base, verdict: verdict || 'Worth your time.', actions: [proposal
+      ? action(proposal.kind === 'hold' ? 'Look at the hold' : 'Look at the message', () => { state.hold = proposal.id; state.done = state.confirm = null; state.editing = false; render(); $('hold').scrollIntoView({ block: 'nearest' }); $('hold').focus({ preventScroll: true }); }, 'main')
+      : save('Save the date', eventId), ...undoDraft, skip()] };
   }
 
   function holdBox(name, title, content, buttons) {
@@ -429,29 +441,117 @@
     $('hold').replaceChildren(tile, words);
   }
 
-  /** The peach box: a question, a finished hold, or the hold that waits for a yes. */
+  const waitingLine = (item) => (state.view.proposals.length > 1
+    ? [make('p', 'small', (state.view.proposals.indexOf(item) + 1) + ' of ' + state.view.proposals.length + ' waiting for you')] : []);
+  const nextButton = (item) => (state.view.proposals.length > 1 ? [action('Next one', () => {
+    const { proposals } = state.view;
+    state.hold = proposals[(proposals.indexOf(item) + 1) % proposals.length].id;
+    state.done = null;
+    state.editing = false;
+    render();
+    $('hold').focus();
+  })] : []);
+
+  function outside(text, url) {
+    const link = make('a', '', text);
+    Object.assign(link, { href: url, target: '_blank', rel: 'noopener' });
+    return link;
+  }
+
+  /** Copies during the click itself, because browsers refuse it later. False means the student has to copy by hand. */
+  function copy(text) {
+    const area = make('textarea');
+    area.value = text;
+    area.style.cssText = 'position: fixed; top: 0; opacity: 0';
+    document.body.append(area);
+    area.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch (error) { /* The message stays on the page to copy by hand. */ }
+    area.remove();
+    return copied;
+  }
+
+  /** A message to an organizer that waits for a yes. */
+  function showMessage(item) {
+    const { eventId } = item;
+    const key = { id: item.id, code: item.code };
+    const byEmail = item.kind === 'draft';
+    const list = make('dl');
+    const line = (label, value) => { const cell = make('dd'); cell.dir = 'auto'; cell.append(value); list.append(make('dt', '', label), cell); };
+    line('To', byEmail ? item.to : outside('The organizer’s contact page', item.form));
+    line('Subject', item.subject);
+    const content = [...waitingLine(item)];
+    if (item.retry) content.push(make('p', 'bad', 'You approved this one, but Gmail didn’t confirm it. Trying again won’t add it twice.'));
+    content.push(list);
+    if (state.editing) {
+      const form = make('form', 'mail-form');
+      const area = make('textarea');
+      Object.assign(area, { value: item.text, required: true, maxLength: 2000, dir: 'auto' });
+      area.setAttribute('aria-label', 'Message');
+      const row = make('div', 'actions');
+      row.append(make('button', '', 'Use this text'), action('Back', () => { state.editing = false; render(); $('hold').focus(); }));
+      form.append(area, row);
+      form.onsubmit = (event) => { event.preventDefault(); act('editMessage', { ...key, text: area.value }, eventId); };
+      holdBox('envelope-simple', ['Write to the organizer?'], [...content, form], []);
+      return;
+    }
+    const text = make('div', 'mail', item.text);
+    text.dir = 'auto';
+    content.push(text, make('p', 'small', byEmail ? 'Approve puts this draft in your Gmail. You read it there and send it yourself. The organizer will see your name and address.'
+      : 'This organizer only has a contact page. Copy the message, open the page and paste it there. I can’t send it for you.'));
+    const go = byEmail ? action(item.retry ? 'Try again' : 'Approve', () => act('approveMessage', key, eventId), 'main')
+      : action('Copy the message', () => {
+        if (copy(item.text)) act('approveMessage', key, eventId);
+        else say($('agent-status'), 'Your browser didn’t let me copy. Select the message and copy it yourself.', 'bad');
+      }, 'main');
+    const edit = item.retry ? [] : [action('Edit', () => { state.editing = true; render(); $('hold').querySelector('textarea').focus(); })];
+    holdBox('envelope-simple', ['Write to the organizer?'], content, [go, ...edit, action('Cancel', () => act('cancelMessage', key, eventId)), ...nextButton(item)]);
+  }
+
+  /** What happened to the message, right after the approval. */
+  function showMessageDone() {
+    const { kind, eventId, title, to, url } = state.done;
+    const hold = state.view.proposals[0];
+    const next = hold ? [action('Next one', () => { state.done = null; render(); $('hold').focus(); }, 'main')] : [];
+    if (kind === 'draft') {
+      holdBox('envelope-simple', ['Draft ready: ', make('bdi', '', title)], [make('p', '', 'I checked your Gmail and the draft to ' + to + ' is there. Nothing was sent. Open your drafts, read it and send it yourself.')],
+        [action('Undo', () => act('undoDraft', { eventId }, eventId)), ...next]);
+      return;
+    }
+    const text = make('p', '', 'The message is copied. Paste it in the organizer’s page and send it there. ');
+    text.append(outside('Open the contact page', url));
+    holdBox('envelope-simple', ['Copied: ', make('bdi', '', title)], [text], next);
+  }
+
+  /** The peach box: a question, something just done, or the hold or message that waits for a yes. */
   function showHold() {
     const { proposals } = state.view;
     const hold = proposals.find((item) => item.id === state.hold) || proposals[0];
     $('hold').hidden = !(state.confirm || state.done || hold);
     if (state.confirm) {
-      const { eventId, message } = state.confirm;
-      holdBox('warning', [message], [], [action('Delete it', () => act('undoHold', { eventId, sure: true }, eventId), 'main'),
+      const { eventId, message, kind } = state.confirm;
+      holdBox('warning', [message], [], [action('Delete it', () => act(kind === 'draft' ? 'undoDraft' : 'undoHold', { eventId, sure: true }, eventId), 'main'),
         action('Keep it', () => { state.confirm = null; render(); $('events').focus({ preventScroll: true }); })]);
+      return;
+    }
+    if (state.done && state.done.kind) {
+      showMessageDone();
       return;
     }
     if (state.done) {
       const { eventId, title, whenText, url } = state.done;
-      const link = make('a', '', 'Register on the event page');
-      Object.assign(link, { href: url, target: '_blank', rel: 'noopener' });
       const text = make('p', '', 'I checked your calendar and it’s there: ' + whenText + '. You still need to register. ');
-      text.append(link);
+      text.append(outside('Register on the event page', url));
       const buttons = [action('Undo', () => act('undoHold', { eventId }, eventId))];
-      if (hold) buttons.push(action('Next hold', () => { state.done = null; render(); $('hold').focus(); }, 'main'));
+      if (hold) buttons.push(action('Next one', () => { state.done = null; render(); $('hold').focus(); }, 'main'));
       holdBox('calendar-check', ['Saved: ', make('bdi', '', title)], [text], buttons);
       return;
     }
     if (!hold) return;
+    if (hold.kind !== 'hold') {
+      showMessage(hold);
+      return;
+    }
     const eventId = hold.eventId;
     const key = { id: hold.id, code: hold.code };
     const list = make('dl');
@@ -462,8 +562,7 @@
     line('Calendar', 'Your main calendar. Nobody is invited.');
     line('Place', hold.place);
     line('Notes', hold.description);
-    const content = [];
-    if (proposals.length > 1) content.push(make('p', 'small', (proposals.indexOf(hold) + 1) + ' of ' + proposals.length + ' holds waiting'));
+    const content = [...waitingLine(hold)];
     if (hold.retry) content.push(make('p', 'bad', 'You approved this one, but Calendar didn’t confirm it. Trying again won’t add it twice.'));
     content.push(list);
     if (state.editing) {
@@ -487,7 +586,7 @@
     const approve = action(hold.retry ? 'Try again' : hold.check === 'clash' ? 'Approve anyway' : 'Approve', () => act('approveHold', key, eventId), 'main');
     const buttons = [approve, action('Cancel', () => act('skipEvent', { eventId }, eventId))];
     if (!hold.retry) buttons.splice(1, 0, action('Edit', () => { state.editing = true; render(); $('hold').querySelector('input').focus(); }));
-    if (proposals.length > 1) buttons.push(action('Next hold', () => { state.hold = proposals[(proposals.indexOf(hold) + 1) % proposals.length].id; state.editing = false; render(); $('hold').focus(); }));
+    buttons.push(...nextButton(hold));
     holdBox('calendar-plus', ['Add this to your calendar?'], content, state.editing ? [] : buttons);
   }
 
@@ -523,9 +622,11 @@
       return;
     }
     const list = mine();
-    const holds = view.proposals.length;
+    const waiting = view.proposals.length;
+    const dates = view.proposals.filter((item) => item.kind === 'hold').length;
     const asks = list.filter((event) => (view.events[event.id] || {}).state === 'ask').length;
-    $('headline').textContent = holds ? (holds === 1 ? 'One date needs your yes.' : holds + ' dates need your yes.')
+    $('headline').textContent = waiting ? (waiting === 1 ? (dates ? 'One date needs your yes.' : 'One message needs your yes.')
+      : waiting + (dates === waiting ? ' dates' : dates ? ' things' : ' messages') + ' need your yes.')
       : asks ? (asks === 1 ? 'I have a question for you.' : 'I have ' + asks + ' questions for you.') : 'Here’s what’s coming up.';
     showHold();
     showHistory();
