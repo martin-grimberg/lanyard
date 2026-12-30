@@ -24,7 +24,7 @@ function message_(event, questions) {
     const date = event.startDate.split('-').map(Number).reverse().join('.');
     return {
       subject: oneLine_('שאלה לגבי ' + event.title),
-      text: 'שלום,\n\nאשמח לברר לגבי ' + oneLine_(event.title) + ' (' + date + '):\n' + list + '\n\nתודה רבה!',
+      text: rightToLeft_('שלום,\n\nאשמח לברר לגבי ' + oneLine_(event.title) + ' (' + date + '):\n' + list + '\n\nתודה רבה!'),
     };
   }
   return {
@@ -32,6 +32,11 @@ function message_(event, questions) {
     text: 'Hi,\n\nI’m a student and I’d like to come to ' + oneLine_(event.title) + ' on ' + dayText_(event.startDate) + '. '
       + (questions.length === 1 ? 'I have one question:' : 'I have two questions:') + '\n' + list + '\n\nThank you!',
   };
+}
+
+/** Some mail apps lay out plain text left to right. An invisible mark around each line keeps its punctuation on the correct side. */
+function rightToLeft_(text) {
+  return text.replace(/^.+$/gm, '\u200F$&\u200F');
 }
 
 /** Gemini's questions without links, addresses or numbers to call. */

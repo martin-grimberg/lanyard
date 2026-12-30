@@ -57,7 +57,7 @@ test('a Hebrew event gets a Hebrew message, and its long subject survives the ma
   const { app, run, key, drafts } = student([calls(SKILL, LOOK, decide(WRITE)), calls(decide({ ...WRITE, organizer_questions: ['האם האירוע פתוח לסטודנטים?'] }))], { event: { title } });
   const [item] = run().proposals;
   assert.strictEqual(item.subject, 'שאלה לגבי ' + title);
-  assert.match(item.text, /^שלום,[\s\S]*14\.1\.2027[\s\S]*תודה רבה!$/);
+  assert.match(item.text, /^\u200Fשלום,\u200F\n\n[\s\S]*14\.1\.2027[\s\S]*\u200Fתודה רבה!\u200F$/);
   app.approveMessage(key(item));
   assert.ok(/^[\x00-\x7F]*$/.test(drafts()[0]));
   assert.ok(drafts()[0].split('\r\n').every((line) => line.length <= 78));
