@@ -65,6 +65,13 @@
   .calendars { display: grid; gap: 4px; margin: 8px 0; }
   .calendars label { min-height: 44px; display: flex; align-items: center; gap: 10px; }
   .calendars input { width: 20px; height: 20px; accent-color: var(--ink); flex: none; }
+  #report h2 { margin: 0; }
+  .report-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+  .report-top > div { flex: 1 1 260px; min-width: 0; }
+  .notices { list-style: none; margin: 14px 0 0; padding: 0; display: grid; }
+  .notices li { display: flex; gap: 12px; padding: 14px 0; border-top: 2px solid #E3E0D8; }
+  .notices li > div { flex: 1; min-width: 0; display: grid; gap: 8px; overflow-wrap: anywhere; }
+  .notices strong { font: 700 16px/1.35 Rubik, sans-serif; }
   .history { overflow-x: auto; }
   .history table { border-collapse: collapse; width: 100%; font-size: 14px; }
   .history th, .history td { text-align: start; vertical-align: top; padding: 8px 10px 8px 0; border-top: 2px solid #E3E0D8; min-width: 90px; }
@@ -90,6 +97,11 @@
       </section>
       <section id="events" tabindex="-1" aria-label="Events" style="display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px">
         <div id="hold" class="box callout" tabindex="-1" role="region" aria-label="Waiting for your yes" hidden></div>
+        <div id="report" class="box" tabindex="-1" role="region" aria-labelledby="report-title" hidden>
+          <div class="report-top"><div><h2 id="report-title">Since your last visit</h2><p id="report-last" class="small"></p></div>
+            <div class="actions" id="report-buttons" style="flex: none"></div></div>
+          <ul id="notices" class="notices" hidden></ul>
+        </div>
         <div id="agent-bar" class="bar" hidden>
           <button id="check" type="button"><span id="check-icon" style="display: flex"></span>Check my events</button>
           <p id="agent-status" role="status"></p>
@@ -100,7 +112,7 @@
       </section>
       <details class="box">
         <summary>Connections and activity</summary>
-        <p>I add a hold to your calendar, or a draft to your Gmail, only after you approve it. I never send an email, and I never read the names of your calendar events.</p>
+        <p>I change your calendar, or add a draft to your Gmail, only after you approve it. I never send an email, and I never read the names of your calendar events. In Gmail I look only for emails about events you saved, and I keep the sender’s domain, the date and what it says about your place, not the text.</p>
         <div class="check" style="margin-top: 14px"><div><h3 id="calendars-title" tabindex="-1">Calendars I check for clashes</h3>
           <p>Tick every calendar with your classes, work or exams. Google tells me only when you’re busy.</p>
           <form id="calendars-form"><div id="calendars" class="calendars" role="group" aria-labelledby="calendars-title"></div>
@@ -140,7 +152,7 @@
     ['checkCalendar', 'Calendar', 'Counts busy blocks in the next 24 hours, in the calendars you ticked. It reads no titles.'],
     ['checkGmail', 'Gmail', 'Confirms access without opening a message.'],
     ['checkSheet', 'Private sheet', 'Creates one sheet in your own Drive for your Lanyard data.'],
-    ['startDailyCheck', 'Daily check', 'Turns on a timer that works with this page closed.'],
+    ['startDailyCheck', 'Daily check', 'Turns on a timer that looks for deadlines, changes and confirmation emails every morning, with this page closed.'],
     ['checkGemini', 'Gemini', 'Asks the model to choose a path for a fictional student.'],
   ];
   const QUESTIONS = [
@@ -152,9 +164,9 @@
   const SUGGESTIONS = ['Which events suit a beginner?', 'מה יש החודש בחינם?'];
   const MAX_WAITS = 3;
   const FILTERS = [['all', 'All', 'squares-four'], ['worth', 'Worth your time', 'star'], ['ask', 'Needs an answer', 'chat-circle-dots'],
-    ['saved', 'Saved', 'calendar-check'], ['skipped', 'Skipped', 'x-circle']];
+    ['saved', 'Saved', 'calendar-check'], ['confirmed', 'Confirmed', 'seal-check'], ['skipped', 'Skipped', 'x-circle']];
   const state = { profile: null, events: null, history: [], waits: 0, pending: '', timer: 0,
-    view: { events: {}, proposals: [], history: [] }, filter: 'all', hold: '', editing: false, done: null, confirm: null, fresh: '', working: false };
+    dailyOn: null, view: { events: {}, proposals: [], history: [], report: { last: '', problems: [], notices: [] } }, email: '', filter: 'all', hold: '', editing: false, done: null, confirm: null, fresh: '', working: false };
 
   /** Calls the server. Resolves with its answer or rejects with its error. */
   const server = (name, input) => new Promise((resolve, reject) => {
@@ -346,7 +358,7 @@
   }
 
   function mine() {
-    return state.events.filter((event) => event.fields.some((id) => state.profile.interests.includes(id)) || (state.view.events[event.id] || {}).state === 'saved');
+    return state.events.filter((event) => event.fields.some((id) => state.profile.interests.includes(id)) || ['saved', 'confirmed'].includes((state.view.events[event.id] || {}).state));
   }
 
   /** Runs one server action, then shows the new state. `about` is the event it is about. */
@@ -383,8 +395,9 @@
     render();
     state.fresh = '';
     say($('agent-status'), message, failed || (view && view.problem) ? 'bad' : '');
-    if (['approveHold', 'undoHold', 'editHold', 'proposeHold', 'approveMessage', 'editMessage', 'undoDraft'].includes(name) && !failed && !$('hold').hidden) $('hold').focus();
-    if (['skipEvent', 'cancelMessage'].includes(name) || (['undoHold', 'undoDraft'].includes(name) && $('hold').hidden)) $('events').focus({ preventScroll: true });
+    if (['approveHold', 'undoHold', 'editHold', 'proposeHold', 'approveMessage', 'editMessage', 'undoDraft', 'approveChange', 'proposeRename'].includes(name) && !failed && !$('hold').hidden) $('hold').focus();
+    if (['runDailyNow', 'checkEmail', 'dismissNotices', 'answerEmail'].includes(name)) $('report').focus({ preventScroll: true });
+    if (['skipEvent', 'cancelMessage', 'cancelChange'].includes(name) || (['undoHold', 'undoDraft'].includes(name) && $('hold').hidden)) $('events').focus({ preventScroll: true });
   }
 
   function summary(view) {
@@ -404,10 +417,18 @@
     const save = (text, id) => action(text, () => act('proposeHold', { eventId: id }, id), 'main');
     const undoDraft = decision.draft ? [action('Undo the draft', () => act('undoDraft', { eventId }, eventId))] : [];
     const base = { why: decision.reason, calendar: decision.calendar, fresh: state.fresh === eventId, actions: undoDraft };
-    if (decision.state === 'saved') {
-      return { ...base, verdict: 'Done.', why: 'It’s in your calendar. You still need to register on the event page.', stamp: 'Saved', stampKind: 'saved',
-        actions: [action('Undo', () => act('undoHold', { eventId }, eventId)), ...undoDraft] };
+    const lookAt = (text) => action(text, () => { state.hold = proposal.id; state.done = state.confirm = null; state.editing = false; render(); $('hold').scrollIntoView({ block: 'nearest' }); $('hold').focus({ preventScroll: true }); }, 'main');
+    if (decision.state === 'saved' || decision.state === 'confirmed') {
+      const sure = decision.state === 'confirmed';
+      const waits = { 'Saved, waiting for the organizer': 'The organizer still has to approve you.', 'Saved, on the waiting list': 'You’re on the waiting list.' }[decision.result];
+      return { ...base, verdict: sure ? 'You’re in.' : waits || 'Done.', stamp: sure ? 'Confirmed' : 'Saved', stampKind: decision.state,
+        why: sure ? decision.reason : 'It’s in your calendar.' + (waits ? '' : ' You still need to register on the event page.'),
+        actions: [...(proposal ? [lookAt(proposal.kind === 'move' ? 'Look at the new time' : 'Look at the new name')]
+          : decision.rename ? [action(sure ? 'Write “Confirmed” in my calendar' : 'Take “Confirmed” out of my calendar', () => act('proposeRename', { eventId }, eventId))] : []),
+        ...(sure || waits ? [action('I’m not confirmed', () => act('undoConfirm', { eventId }, eventId))] : []),
+        action(sure || waits ? 'Remove the hold' : 'Undo', () => act('undoHold', { eventId }, eventId)), ...undoDraft] };
     }
+    if (!decision.state) return { ...base, verdict: 'Something changed.', calendar: '', actions: [skip(), ...undoDraft] };
     if (decision.state === 'skipped') {
       return { ...base, verdict: decision.result === 'Cancelled' ? 'Okay, not that one.' : /^Swapped/.test(decision.result) ? 'You found a better time.' : 'My advice: skip it.', stamp: 'Skipped', stampKind: 'skipped',
         actions: [action('Bring it back', () => act('bringBack', { eventId }, eventId)), ...undoDraft] };
@@ -425,7 +446,7 @@
     }
     const verdict = { 'Message waiting for approval': 'Worth asking about.', 'Draft in Gmail': 'The draft is in your Gmail.', 'Message copied': 'You have the message.' }[decision.result];
     return { ...base, verdict: verdict || 'Worth your time.', actions: [proposal
-      ? action(proposal.kind === 'hold' ? 'Look at the hold' : 'Look at the message', () => { state.hold = proposal.id; state.done = state.confirm = null; state.editing = false; render(); $('hold').scrollIntoView({ block: 'nearest' }); $('hold').focus({ preventScroll: true }); }, 'main')
+      ? lookAt(proposal.kind === 'hold' ? 'Look at the hold' : 'Look at the message')
       : save('Save the date', eventId), ...undoDraft, skip()] };
   }
 
@@ -523,6 +544,82 @@
     holdBox('envelope-simple', ['Copied: ', make('bdi', '', title)], [text], next);
   }
 
+  /** A hold that moves or gets a new name, waiting for a yes. */
+  function showChange(item) {
+    const { eventId } = item;
+    const key = { id: item.id, code: item.code };
+    const moves = item.kind === 'move';
+    const list = make('dl');
+    const line = (label, text) => { if (text) { const value = make('dd', '', text); value.dir = 'auto'; list.append(make('dt', '', label), value); } };
+    if (moves) line('Name', item.title);
+    line('Now', item.was);
+    line('New', moves ? item.whenText + (item.allDay ? '. It won’t block your day.' : '') : item.title);
+    if (moves) {
+      line('Clashes', item.note);
+      line('Place', item.place);
+      line('Notes', item.description);
+    }
+    const content = [...waitingLine(item)];
+    if (item.retry) content.push(make('p', 'bad', 'You approved this one, but Calendar didn’t confirm it. You can try again.'));
+    if (item.changedByYou) content.push(make('p', '', 'You changed this hold yourself in Google Calendar. This puts my version back, with the new time.'));
+    content.push(list);
+    holdBox(moves ? 'calendar-plus' : 'seal-check', [moves ? 'The event moved. Move your hold too?' : 'Change the name of your hold?'], content,
+      [action(item.retry ? 'Try again' : item.check === 'clash' && moves ? 'Approve anyway' : 'Approve', () => act('approveChange', key, eventId), 'main'),
+        action('Leave it as it is', () => act('cancelChange', key, eventId)), ...nextButton(item)]);
+  }
+
+  const NOTICE_ICONS = { deadline: 'clock', soon: 'calendar-blank', change: 'arrow-square-out', moved: 'calendar-plus', back: 'sparkle', clash: 'warning',
+    cancelled: 'x-circle', confirmed: 'seal-check', question: 'envelope-simple' };
+
+  /** What the daily check found since the student last looked, with the buttons each notice needs. */
+  function showReport() {
+    const { report, proposals } = state.view;
+    const { last, notices, problems = [] } = report;
+    $('report-last').textContent = (last ? 'Last check: ' + last + '. ' : 'I haven’t checked yet. ')
+      + (last && !notices.length && !problems.length ? 'Nothing needs you right now. ' : '')
+      + (problems.length ? 'I couldn’t check ' + problems.join(', ') + '. ' : '')
+      + (state.dailyOn === false ? 'The daily check is off, so I only look when you ask.' : '');
+    $('report-last').className = problems.length ? 'bad' : 'small';
+    const read = notices.filter((item) => !['question', 'cancelled'].includes(item.kind)).map((item) => item.id);
+    $('report-buttons').replaceChildren(
+      ...(read.length ? [action('Got it', () => act('dismissNotices', read), 'main')] : []),
+      ...(state.dailyOn === false ? [action('Turn it on', turnOn)] : []),
+      action('Run now', () => act('runDailyNow', undefined, '', 'Checking dates, changes, your calendar and your email…')),
+      action('Check my email', () => act('checkEmail', undefined, '', 'Looking for emails about your saved events…')));
+    $('notices').hidden = !notices.length;
+    $('notices').replaceChildren(...notices.map((item) => {
+      const { id, eventId, kind } = item;
+      const line = make('li');
+      const words = make('div');
+      const name = make('strong');
+      name.append(make('bdi', '', item.event));
+      const buttons = make('div', 'actions');
+      const event = state.events.find((one) => one.id === eventId);
+      const move = proposals.find((one) => one.eventId === eventId);
+      if (kind === 'question') {
+        buttons.append(action('Yes, that’s mine', () => act('answerEmail', { id, answer: 'yes' }, eventId), 'main'), action('No', () => act('answerEmail', { id, answer: 'no' }, eventId)));
+      }
+      if (kind === 'cancelled') buttons.append(action('Remove the hold', () => act('undoHold', { eventId }, eventId), 'main'), action('Keep it', () => act('dismissNotices', [id])));
+      if (kind === 'moved' && move) buttons.append(action('Look at the new time', () => { state.hold = move.id; state.done = state.confirm = null; render(); $('hold').scrollIntoView({ block: 'nearest' }); $('hold').focus({ preventScroll: true }); }, 'main'));
+      const links = make('p', 'small');
+      if (/^[0-9a-f]+$/i.test(item.messageId)) links.append(outside('Open the email', 'https://mail.google.com/mail/?authuser=' + encodeURIComponent(state.email) + '#all/' + item.messageId), ' ');
+      if (event && kind !== 'question') links.append(outside('Event page', event.sourceUrl));
+      words.append(name, make('p', '', item.text), ...(links.childNodes.length ? [links] : []), ...(buttons.children.length ? [buttons] : []));
+      line.append(icon(NOTICE_ICONS[kind] || 'warning', 24), words);
+      return line;
+    }));
+  }
+
+  async function turnOn() {
+    say($('agent-status'), 'Turning it on…');
+    try {
+      say($('agent-status'), await server('startDailyCheck'));
+      await refresh();
+    } catch (error) {
+      say($('agent-status'), error.message, 'bad');
+    }
+  }
+
   /** The peach box: a question, something just done, or the hold or message that waits for a yes. */
   function showHold() {
     const { proposals } = state.view;
@@ -532,6 +629,13 @@
       const { eventId, message, kind } = state.confirm;
       holdBox('warning', [message], [], [action('Delete it', () => act(kind === 'draft' ? 'undoDraft' : 'undoHold', { eventId, sure: true }, eventId), 'main'),
         action('Keep it', () => { state.confirm = null; render(); $('events').focus({ preventScroll: true }); })]);
+      return;
+    }
+    if (state.done && ['move', 'rename'].includes(state.done.kind)) {
+      const { kind, title, whenText, name } = state.done;
+      holdBox('calendar-check', [kind === 'move' ? 'Moved: ' : 'Renamed: ', make('bdi', '', title)], [make('p', '', kind === 'move'
+        ? 'I checked your calendar and the hold is now on ' + whenText + '.' : 'I checked your calendar and the hold is now called “' + name + '”.')],
+      hold ? [action('Next one', () => { state.done = null; render(); $('hold').focus(); }, 'main')] : []);
       return;
     }
     if (state.done && state.done.kind) {
@@ -548,6 +652,10 @@
       return;
     }
     if (!hold) return;
+    if (['move', 'rename'].includes(hold.kind)) {
+      showChange(hold);
+      return;
+    }
     if (hold.kind !== 'hold') {
       showMessage(hold);
       return;
@@ -613,7 +721,7 @@
   function render() {
     const { profile, events, view } = state;
     if (!profile) $('headline').textContent = 'Tell me what you’re into.';
-    ['agent-bar', 'filters'].forEach((id) => { $(id).hidden = !profile || !events; });
+    ['agent-bar', 'filters', 'report'].forEach((id) => { $(id).hidden = !profile || !events; });
     $('check').disabled = state.working;
     if (!events) return;
     if (!profile) {
@@ -623,12 +731,13 @@
     }
     const list = mine();
     const waiting = view.proposals.length;
-    const dates = view.proposals.filter((item) => item.kind === 'hold').length;
+    const dates = view.proposals.filter((item) => ['hold', 'move', 'rename'].includes(item.kind)).length;
     const asks = list.filter((event) => (view.events[event.id] || {}).state === 'ask').length;
     $('headline').textContent = waiting ? (waiting === 1 ? (dates ? 'One date needs your yes.' : 'One message needs your yes.')
       : waiting + (dates === waiting ? ' dates' : dates ? ' things' : ' messages') + ' need your yes.')
       : asks ? (asks === 1 ? 'I have a question for you.' : 'I have ' + asks + ' questions for you.') : 'Here’s what’s coming up.';
     showHold();
+    showReport();
     showHistory();
     const count = (id) => (id === 'all' ? list.length : list.filter((event) => (view.events[event.id] || {}).state === id).length);
     if (!$('filters').children.length) {
@@ -646,7 +755,7 @@
     });
     const shown = list.filter((event) => state.filter === 'all' || (view.events[event.id] || {}).state === state.filter);
     $('events-list').replaceChildren(...shown.map((event) => badge(event, opinion(event))));
-    const open = list.filter((event) => !view.events[event.id]).length;
+    const open = list.filter((event) => !(view.events[event.id] || {}).state).length;
     $('events-status').textContent = !list.length ? 'Nothing in these fields right now. That’s fine, your evenings are yours.'
       : !shown.length ? 'Nothing here right now.'
       : state.filter === 'all' && open ? (open === 1 ? '1 event I haven’t checked yet.' : open + ' events I haven’t checked yet.') : '';
@@ -695,6 +804,8 @@
     $('checks').append(row);
   });
   function showStatus(status) {
+    state.email = status.email;
+    state.dailyOn = status.dailyCheckOn;
     say($('who'), 'Signed in as ' + status.email + '. ', 'who');
     if (status.permissionUrl) {
       const link = make('a', '', 'Some permissions are missing. Review them');
@@ -715,6 +826,7 @@
     try {
       const status = await server('getStatus');
       showStatus(status);
+      render();
       return !status.permissionUrl;
     } catch (error) {
       say($('who'), 'Failed. ' + error.message, 'who bad');
@@ -743,7 +855,7 @@
 
   $('refresh').onclick = refresh;
   $('disconnect').onclick = () => run('disconnect', $('disconnect'), $('disconnect-result'), () => {
-    Object.assign(state, { view: { events: {}, proposals: [], history: [] }, done: null, confirm: null });
+    Object.assign(state, { view: { events: {}, proposals: [], history: [], report: { last: '', problems: [], notices: [] } }, done: null, confirm: null });
     showProfile(null);
   });
   start();

@@ -64,18 +64,13 @@ function startDailyCheck() {
   }
   triggersFor_('testCheck').forEach((t) => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('testCheck').timeBased().after(60 * 1000).create();
-  return 'Daily check is on, around 08:00. A test run starts in about a minute, so you can close this page.';
+  return 'Daily check is on, around 08:00. The first run starts in about a minute, so you can close this page.';
 }
 
-/** Runs from the daily trigger, as the student who turned it on. */
-function dailyCheck() {
-  appendLog_('daily check', 'Ran with the page closed');
-}
-
-/** Runs once from the test trigger, then removes that trigger. */
+/** The same check as every morning, once, from the test trigger. It removes that trigger first. */
 function testCheck() {
   triggersFor_('testCheck').forEach((t) => ScriptApp.deleteTrigger(t));
-  appendLog_('test check', 'Ran from a timer');
+  exclusive_(() => daily_('test check'), 60 * 1000);
 }
 
 /** Sends one fictional event to Gemini and expects a tool call back. */

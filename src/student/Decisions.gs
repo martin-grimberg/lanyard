@@ -3,18 +3,23 @@
  *
  * "Decisions" and "Approvals" are tabs in the student's private sheet. A decision
  * row is never changed: the newest row of an event is its current state, so the tab
- * is both the memory and the log. A hold or a Gmail draft is created or deleted only
- * here, after an approval for that exact action is written to "Approvals".
+ * is both the memory and the log. A hold or a Gmail draft is created, changed or deleted
+ * only here, after an approval for that exact action is written to "Approvals".
  */
 
-const DECISIONS = ['time', 'event_id', 'event', 'path', 'reason', 'question_type', 'question', 'answer', 'calendar', 'source', 'skill', 'result', 'alternative'];
+const DECISIONS = ['time', 'event_id', 'event', 'path', 'reason', 'question_type', 'question', 'answer', 'calendar', 'source', 'skill', 'result', 'alternative', 'facts'];
 const APPROVALS = ['id', 'time', 'action', 'event_id', 'details', 'state', 'draft_id'];
-/** What an approval row can be waiting for: a hold, a Gmail draft or a text to copy into a contact form. */
+/** What an approval row can be waiting for: a new hold, a change to one, a Gmail draft or a text to copy into a contact form. */
 const HOLD = ['create'];
+const CHANGE = ['update'];
 const MESSAGE = ['draft', 'copy'];
 const HISTORY_SHOWN = 20;
 const CODE_CHECK = 'none (code check)';
 const STUDENT = 'none (your choice)';
+const DAILY = 'none (daily check)';
+const REOPENED = 'Unchecked again';
+const SAVED = 'Saved in Calendar';
+const CONFIRMED = 'Confirmed';
 const knownTabs = {}; // Tabs seen in this run, so each new row doesn't ask again.
 
 /** What each result means on the page. */
@@ -23,26 +28,29 @@ const RESULTS = {
   'Brought back': 'worth', 'Hold removed': 'worth', 'Saved in Calendar': 'saved',
   'Message waiting for approval': 'worth', 'Draft in Gmail': 'worth', 'Message copied': 'worth', 'Message cancelled': 'worth', 'Draft removed': 'worth',
   'Alternative offered': 'ask', 'Swapped for an alternative': 'skipped',
+  [CONFIRMED]: 'confirmed', 'Saved, waiting for the organizer': 'saved', 'Saved, on the waiting list': 'saved', [REOPENED]: '',
 };
 
-/** Everything the page shows about decisions: one state per event, the proposals waiting for approval and the history. */
+/** Everything the page shows about decisions: one state per event, the proposals waiting for approval, the daily report and the history. */
 function getDecisions() {
-  if (!sheetUrl_()) return { events: {}, proposals: [], history: [] };
+  if (!sheetUrl_()) return { events: {}, proposals: [], history: [], report: { last: '', problems: [], notices: [] } };
   const rows = readTab_('Decisions', DECISIONS);
   const approvals = readTab_('Approvals', APPROVALS);
   const events = {};
   Object.values(latest_(rows)).forEach((row) => {
-    if (!RESULTS[row.result]) return;
+    if (!RESULTS[row.result] && row.result !== REOPENED) return;
+    const hold = hasHold_(row) && currentHold_(row.event_id, approvals);
     events[row.event_id] = {
       state: RESULTS[row.result], result: row.result, path: row.path, reason: row.reason, calendar: row.calendar,
       ask: row.result === 'Waiting for an answer' ? { type: row.question_type, text: row.question } : null,
       alternative: row.result === 'Alternative offered' ? row.alternative : '',
       draft: approvals.some((item) => item.event_id === row.event_id && item.action === 'draft' && item.state === 'done'),
+      rename: Boolean(hold) && hold.details.title !== holdTitle_({ title: row.event }, row),
     };
   });
   const proposals = approvals.filter(open_).map(proposal_);
   return {
-    events, proposals,
+    events, proposals, report: report_(),
     history: rows.slice(-HISTORY_SHOWN).reverse().map(({ time, event, path, reason, source, skill, result }) => (
       { time, event, path, reason, source: /^https:\/\//.test(source) ? source : '', skill, result })),
   };
@@ -53,7 +61,7 @@ function proposeHold(input) {
   return exclusive_(() => {
     const event = findEvent_(input);
     const row = latest_(readTab_('Decisions', DECISIONS))[event.id];
-    if (row && row.result === 'Saved in Calendar') throw new Error('That one is already in your calendar.');
+    if (hasHold_(row)) throw new Error('That one is already in your calendar.');
     const check = checkTime_(slot_(event), chosenCalendars_());
     propose_(event, check);
     decide_(event, { path: 'save', reason: 'You asked me to save this one.', calendar: check.note, skill: STUDENT, result: 'Waiting for approval' });
@@ -99,7 +107,8 @@ function approveHold(input) {
     }
     insertHold_(row.id, details);
     setState_(row, 'done');
-    decide_(event, { path: 'save', reason: 'You approved it: ' + details.whenText + '.', calendar: details.note, skill: STUDENT, result: 'Saved in Calendar' });
+    decide_(event, { path: 'save', reason: 'You approved it: ' + details.whenText + '.', calendar: details.note, skill: STUDENT, result: SAVED,
+      facts: JSON.stringify({ ...JSON.parse(facts_(event)), when: details.eventWhen }) });
     // The events this one stands in for are settled too.
     Object.values(latest_(readTab_('Decisions', DECISIONS))).filter((item) => item.result === 'Alternative offered' && item.alternative === event.id)
       .forEach((item) => decide_({ id: item.event_id, title: item.event, sourceUrl: item.source },
@@ -111,12 +120,14 @@ function approveHold(input) {
 /** Undo. The press is recorded as the approval to delete that one hold. Asks first if the student changed the hold. */
 function undoHold(input) {
   return exclusive_(() => {
-    const event = findEvent_(input);
-    const row = readTab_('Approvals', APPROVALS).filter((item) => (
-      item.event_id === event.id && item.action === 'create' && item.state === 'done')).pop();
-    if (!row) throw new Error('I have no saved hold for that event.');
+    const last = latest_(readTab_('Decisions', DECISIONS))[String((input || {}).eventId)];
+    if (!last) throw new Error('I have no saved hold for that event.');
+    const event = eventOf_(last); // A cancelled event isn't in the list any more, but its hold can still go.
+    const current = currentHold_(event.id, readTab_('Approvals', APPROVALS));
+    if (!current) throw new Error('I have no saved hold for that event.');
+    const { row } = current;
     const hold = readHold_(row.id);
-    if (hold && !sameHold_(hold, JSON.parse(row.details)) && input.sure !== true) {
+    if (hold && !sameHold_(hold, current.details) && input.sure !== true) {
       return { ...getDecisions(), confirm: { eventId: event.id, message: 'You changed this hold in Google Calendar. Delete it anyway?' } };
     }
     const undo = { id: newId_(), time: now_(), action: 'delete', event_id: event.id, details: JSON.stringify({ hold: row.id }), state: 'approved' };
@@ -124,8 +135,72 @@ function undoHold(input) {
     removeHold_(row.id);
     setState_(findRow_(undo.id), 'done');
     setState_(row, 'undone');
+    closeProposals_(event.id, 'cancelled');
+    settleNotices_(event.id);
     decide_(event, { path: 'save', reason: hold ? 'You took the hold out of your calendar.' : 'The hold was already gone from your calendar.',
       skill: STUDENT, result: 'Hold removed' });
+    return getDecisions();
+  });
+}
+
+/** Offers to put "Confirmed" in the name of a hold, or to take it out again. */
+function proposeRename(input) {
+  return exclusive_(() => {
+    const event = findEvent_(input);
+    const row = latest_(readTab_('Decisions', DECISIONS))[event.id];
+    const current = hasHold_(row) && currentHold_(event.id, readTab_('Approvals', APPROVALS));
+    if (!current) throw new Error('I have no saved hold for that event.');
+    const title = holdTitle_(event, row);
+    if (title === current.details.title) throw new Error('The hold already has that name.');
+    closeProposals_(event.id, 'replaced');
+    addProposal_('update', event.id, { ...current.details, change: 'rename', title, hold: current.row.id, was: current.details.title });
+    return getDecisions();
+  });
+}
+
+/** Records the approval, then moves or renames that one hold and reads it back. */
+function approveChange(input) {
+  return exclusive_(() => {
+    const row = findProposal_(input, ['waiting', 'approved', 'done'], CHANGE);
+    if (row.state === 'done') return getDecisions();
+    const event = findEvent_({ eventId: row.event_id });
+    const last = latest_(readTab_('Decisions', DECISIONS))[event.id];
+    const details = JSON.parse(row.details);
+    const hold = readHold_(details.hold);
+    if (!hold) {
+      closeProposals_(event.id, 'cancelled');
+      decide_(event, { path: 'save', reason: 'The hold was already gone from your calendar.', skill: STUDENT, result: 'Hold removed' });
+      return { ...getDecisions(), message: 'That hold isn’t in your calendar any more, so there’s nothing to change.' };
+    }
+    if (row.state === 'waiting' && details.change === 'move') {
+      const again = (message) => { proposeMove_(event, last); return { ...getDecisions(), message }; };
+      if (details.eventWhen !== event.when) return again('The event’s time changed again, so here’s the newest one. Look at it once more.');
+      const slot = details.allDay ? { start: '' } : { start: details.start, end: details.end };
+      if (details.check !== 'clash' && checkTime_(slot, chosenCalendars_(), busyExcept_(details.hold)).status === 'clash') {
+        return again('Something new is in your calendar at that time. I haven’t moved anything. Still want it?');
+      }
+      const current = currentHold_(event.id, readTab_('Approvals', APPROVALS));
+      if (!details.changedByYou && !sameHold_(hold, current.details)) return again('You changed this hold in Google Calendar. I haven’t moved it. Look again.');
+    }
+    if (row.state === 'waiting') setState_(row, 'approved');
+    updateHold_(details.hold, details);
+    setState_(row, 'done');
+    const moved = details.change === 'move';
+    if (moved) settleNotices_(event.id, ['moved']);
+    carry_(event, last, { reason: moved ? 'You approved the new time: ' + details.whenText + '.' : 'You approved the new name of the hold.',
+      ...(moved && { calendar: details.note }), skill: STUDENT });
+    return { ...getDecisions(), done: { kind: details.change, eventId: event.id, title: event.title, whenText: details.whenText, name: details.title } };
+  });
+}
+
+/** The student's "no" to a change. The hold stays as it is. */
+function cancelChange(input) {
+  return exclusive_(() => {
+    const row = findProposal_(input, ['waiting', 'approved'], CHANGE);
+    const event = findEvent_({ eventId: row.event_id });
+    closeProposals_(event.id, 'cancelled');
+    settleNotices_(event.id, ['moved']);
+    carry_(event, latest_(readTab_('Decisions', DECISIONS))[event.id], { reason: 'You left the hold as it was.', skill: STUDENT });
     return getDecisions();
   });
 }
@@ -225,7 +300,7 @@ function skipEvent(input) {
   return exclusive_(() => {
     const event = findEvent_(input);
     const row = latest_(readTab_('Decisions', DECISIONS))[event.id];
-    if (row && row.result === 'Saved in Calendar') throw new Error('It’s in your calendar. Undo the hold first.');
+    if (hasHold_(row)) throw new Error('It’s in your calendar. Undo the hold first.');
     closeProposals_(event.id, 'cancelled');
     decide_(event, { path: 'skip', reason: 'You said no, so I won’t bring it up again.', skill: STUDENT, result: 'Cancelled' });
     return getDecisions();
@@ -246,9 +321,9 @@ function bringBack(input) {
 // Helpers. Callers hold the student's lock.
 
 /** One change at a time for each student, so two open tabs can't act on the same proposal. */
-function exclusive_(work) {
+function exclusive_(work, patience = 10000) {
   const lock = LockService.getUserLock();
-  if (!lock.tryLock(10000)) throw new Error('I’m still working on your last request. Give me a moment.');
+  if (!lock.tryLock(patience)) throw new Error('I’m still working on your last request. Give me a moment.');
   try {
     if (!sheetUrl_()) throw new Error('Fill in your profile first.');
     return work();
@@ -263,14 +338,77 @@ function findEvent_(input) {
   return event;
 }
 
+/** The event of a decision, also when it has left the list. */
+function eventOf_(row) {
+  return allEvents_().find((event) => event.id === row.event_id) || { id: row.event_id, title: row.event, sourceUrl: row.source };
+}
+
+/** Every readable event in the sheet, also past and cancelled ones. */
+function allEvents_() {
+  return readCatalogue_(catalogueCsv_()).events;
+}
+
+/** The facts a decision was based on. The daily check compares them with the sheet. */
+function facts_(event) {
+  const { when, startDate, endDate, place, price, priceIls, audience, status, deadlineDate } = event;
+  return when ? JSON.stringify({ when, lastDay: endDate || startDate, place, price, priceIls, audience, status, deadlineDate }) : '';
+}
+
+function hasHold_(row) {
+  return Boolean(row) && ['saved', 'confirmed'].includes(RESULTS[row.result]);
+}
+
+/** The newest hold of an event as { row, details }: the approval that created it, and what the last approval says it looks like. */
+function currentHold_(eventId, approvals) {
+  const row = approvals.filter((item) => item.event_id === eventId && item.action === 'create' && item.state === 'done').pop();
+  if (!row) return null;
+  const changes = approvals.filter((item) => item.event_id === eventId && item.action === 'update' && item.state === 'done')
+    .map((item) => JSON.parse(item.details)).filter((details) => details.hold === row.id);
+  return { row, details: changes.pop() || JSON.parse(row.details) };
+}
+
+function holdTitle_(event, row) {
+  return (row && row.result === CONFIRMED ? 'Confirmed: ' : 'Hold: ') + event.title;
+}
+
+/**
+ * A new row for something that changed around a decision, while the decision itself stays the same. It keeps the facts
+ * the decision was based on, so a change in the sheet isn't missed because an email arrived first.
+ */
+function carry_(event, row, changes) {
+  decide_(event, {
+    path: row.path, reason: row.reason, questionType: row.question_type, question: row.question, answer: row.answer, calendar: row.calendar,
+    alternative: row.alternative, skill: row.skill, result: row.result, facts: row.facts, ...changes,
+  });
+}
+
+/** Writes the exact new time of a hold for the student to approve. Returns false when the hold is already right. */
+function proposeMove_(event, row) {
+  const current = currentHold_(event.id, readTab_('Approvals', APPROVALS));
+  const slot = slot_(event);
+  const details = holdDetails_(event, checkTime_(slot, chosenCalendars_(), busyExcept_(current.row.id)));
+  const same = (name) => details[name] === current.details[name];
+  if (['allDay', 'start', 'end', 'firstDay', 'lastDay'].every(same)) return false;
+  const hold = readHold_(current.row.id);
+  if (!hold) return false;
+  closeProposals_(event.id, 'replaced');
+  addProposal_('update', event.id, { ...details, title: current.details.title, change: 'move', hold: current.row.id, was: current.details.whenText,
+    changedByYou: !sameHold_(hold, current.details) });
+  return true;
+}
+
 /** Writes the exact hold for the student to approve. An older open proposal for the event stops being valid. */
 function propose_(event, check, chosenSlot) {
   closeProposals_(event.id, 'replaced');
+  addProposal_('create', event.id, holdDetails_(event, check, chosenSlot));
+}
+
+function holdDetails_(event, check, chosenSlot) {
   const slot = chosenSlot || slot_(event);
   const allDay = !slot.start;
   const clean = (text) => String(text).replace(/[<>]/g, ''); // Calendar shows descriptions as HTML.
   const unsure = (...names) => (names.some((name) => event.unconfirmed.includes(name)) ? ' (not confirmed)' : '');
-  const details = {
+  return {
     title: 'Hold: ' + event.title, allDay, start: slot.start || '', end: slot.end || '', firstDay: slot.firstDay, lastDay: slot.lastDay,
     whenText: allDay ? dayText_(slot.firstDay) + (slot.lastDay !== slot.firstDay ? ' to ' + dayText_(slot.lastDay) : '') + ', all day'
       : dayText_(slot.start.slice(0, 10)) + ', ' + slot.start.slice(11) + ' to ' + slot.end.slice(11),
@@ -286,7 +424,6 @@ function propose_(event, check, chosenSlot) {
     ].filter(Boolean).join('\n'),
     check: check.status, note: check.note, eventWhen: event.when, edited: Boolean(chosenSlot),
   };
-  addProposal_('create', event.id, details);
 }
 
 /** Writes the exact message for the student to approve. An email address wins over a contact form. */
@@ -311,7 +448,7 @@ function proposal_(row) {
     return { kind: row.action, id: row.id, code: code_(row.details), eventId: row.event_id, to, form, subject, text, retry: row.state === 'approved' };
   }
   return {
-    kind: 'hold', id: row.id, code: code_(row.details), eventId: row.event_id, title: details.title, whenText: details.whenText, allDay: details.allDay,
+    kind: details.change || 'hold', was: details.was || '', changedByYou: Boolean(details.changedByYou), id: row.id, code: code_(row.details), eventId: row.event_id, title: details.title, whenText: details.whenText, allDay: details.allDay,
     start: details.start, end: details.end, firstDay: details.firstDay, lastDay: details.lastDay,
     place: details.place, description: details.description, check: details.check, note: details.note, retry: row.state === 'approved',
   };
@@ -326,13 +463,22 @@ function findProposal_(input, states, actions) {
 }
 
 function open_(row) {
-  return [...HOLD, ...MESSAGE].includes(row.action) && (row.state === 'waiting' || row.state === 'approved');
+  return [...HOLD, ...CHANGE, ...MESSAGE].includes(row.action) && (row.state === 'waiting' || row.state === 'approved');
 }
 
 function closeProposals_(eventId, state) {
   readTab_('Approvals', APPROVALS).filter((row) => row.event_id === eventId && open_(row)).forEach((row) => {
     // An approval that stopped halfway may already have a hold or a draft behind it. Take that out first.
     if (row.state === 'approved' && row.action === 'create') removeHold_(row.id);
+    if (row.state === 'approved' && row.action === 'update') {
+      // The change may have reached the calendar before it stopped. Then it counts as done.
+      const details = JSON.parse(row.details);
+      const hold = readHold_(details.hold);
+      if (hold && (details.change === 'rename' ? hold.summary === details.title : sameHold_(hold, details))) {
+        setState_(row, 'done');
+        return;
+      }
+    }
     if (row.state === 'approved' && row.action === 'draft') {
       const draftId = findDraft_(row.id, JSON.parse(row.details));
       if (draftId) removeDraft_(draftId);
@@ -341,10 +487,10 @@ function closeProposals_(eventId, state) {
   });
 }
 
-function decide_(event, { path, reason, questionType = '', question = '', answer = '', calendar = '', alternative = '', skill, result }) {
+function decide_(event, { path, reason, questionType = '', question = '', answer = '', calendar = '', alternative = '', skill, result, facts = facts_(event) }) {
   addRow_('Decisions', DECISIONS, {
     time: now_(), event_id: event.id, event: event.title, path, reason, question_type: questionType, question, answer, calendar,
-    source: event.sourceUrl, skill, result, alternative,
+    source: event.sourceUrl, skill, result, alternative, facts,
   });
 }
 

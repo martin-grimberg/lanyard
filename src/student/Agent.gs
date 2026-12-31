@@ -115,7 +115,7 @@ function runAgent_(onlyId) {
   if (!events.length) return { checked, steps: 0, waiting: 0 };
 
   const answers = {};
-  const settled = Object.keys(latest).filter((id) => ['skipped', 'saved'].includes(RESULTS[latest[id].result]));
+  const settled = Object.keys(latest).filter((id) => ['skipped', 'saved', 'confirmed'].includes(RESULTS[latest[id].result]));
   rows.filter((row) => row.answer && row.question_type === 'fit').forEach((row) => { answers[row.event_id] = row; });
   const run = newRun_({ profile, answers, events, settled, keep: keep_ });
   const steps = workInSteps_(run);
@@ -153,7 +153,7 @@ function keep_(event, decision, { reason, questions, time, skill, contact }) {
 
 /** No decision yet, or the reason for the last one no longer holds. */
 function isOpen_(row, event, profile) {
-  if (!row || row.result === 'Answered') return true;
+  if (!row || row.result === 'Answered' || row.result === REOPENED) return true;
   if (row.result === 'Skipped' && row.skill === CODE_CHECK) return !factSkip_(event, profile);
   return row.result === 'Waiting for an answer' && row.question_type === 'budget' && profile.budget !== 'unknown';
 }

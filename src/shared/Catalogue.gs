@@ -109,7 +109,7 @@ function catalogueCsv_() {
   return csv;
 }
 
-/** Turns the CSV into checked events, plus a list of what is wrong with it. */
+/** Turns the CSV into checked events, plus a list of what is wrong with it. `hidden` are the ids of rows with errors. */
 function readCatalogue_(csv) {
   const [header, ...rows] = Utilities.parseCsv(csv);
   const names = header.map((name) => name.trim());
@@ -117,6 +117,7 @@ function readCatalogue_(csv) {
   const problems = missing.length ? ['Missing columns: ' + missing.join(', ')] : [];
   const events = [];
   const contacts = {};
+  const hidden = [];
   const seen = {};
   rows.forEach((cells, i) => {
     if (!cells.some((cell) => cell.trim())) return;
@@ -128,11 +129,14 @@ function readCatalogue_(csv) {
     const where = 'Row ' + (i + 2) + ' (' + (row.id || 'no id') + ')';
     if (errors.length) problems.push(where + ' is hidden: ' + errors.join('; '));
     if (warnings.length) problems.push(where + ' needs a look: ' + warnings.join('; '));
-    if (errors.length) return;
+    if (errors.length) {
+      hidden.push(row.id);
+      return;
+    }
     events.push(event);
     if (contact.email || contact.url) contacts[event.id] = contact;
   });
-  return { events, contacts, problems };
+  return { events, contacts, hidden, problems };
 }
 
 /** Errors hide the event. Warnings show it, with the bad value treated as unknown. */
@@ -222,10 +226,14 @@ function readEvent_(row) {
   return { event, contact, errors, warnings };
 }
 
+function isCancelled_(event) {
+  return /^cancell?ed/i.test(event.status);
+}
+
 function upcoming_(events) {
   const today = today_();
   return events
-    .filter((event) => !/^cancell?ed/i.test(event.status) && (event.endDate || event.startDate) >= today)
+    .filter((event) => !isCancelled_(event) && (event.endDate || event.startDate) >= today)
     .sort((a, b) => (a.startDate + a.when < b.startDate + b.when ? -1 : 1));
 }
 

@@ -9,7 +9,7 @@ const HEADER = EVENTS_CSV.split('\n')[0];
 
 const APPS = {
   student: ['shared/Catalogue.gs', 'student/Code.gs', 'student/Gemini.gs', 'student/Profile.gs', 'student/Chat.gs',
-    'student/Calendar.gs', 'student/Decisions.gs', 'student/Mail.gs', 'student/Agent.gs', 'student/PathTests.gs'],
+    'student/Calendar.gs', 'student/Decisions.gs', 'student/Mail.gs', 'student/Agent.gs', 'student/Daily.gs', 'student/Confirm.gs', 'student/PathTests.gs'],
   guest: ['shared/Catalogue.gs', 'guest/Code.gs'],
 };
 
@@ -35,8 +35,8 @@ function load({ app = 'student', settings = {}, gemini, csv = EVENTS_CSV, now = 
     now: Date.parse(now), settings: { GEMINI_API_KEY: 'test-key', CATALOGUE_SHEET_ID: 'catalogue', ...settings }, csv,
     triggers: [], rows: [], tabs: {}, files: {}, user: {}, userKey: 'user-1', cache: {}, requests: [], catalogueReads: 0,
     scriptLocked: false, userLocked: false, authorized: true, slept: 0,
-    calendars: [{ id: 'noa@example.com', summary: 'Noa', primary: true, accessRole: 'owner' }], busy: {}, holds: {}, inserts: 0, calendarDown: 0, uuid: 0,
-    drafts: {}, draftsMade: 0,
+    calendars: [{ id: 'noa@example.com', summary: 'Noa', primary: true, accessRole: 'owner' }], busy: {}, holds: {}, inserts: 0, updates: 0, calendarDown: 0, uuid: 0,
+    drafts: {}, draftsMade: 0, mail: [], queries: [], opened: 0, primary: [],
   };
   const lock = (name) => () => {
     const mine = { held: false };
@@ -86,9 +86,31 @@ function load({ app = 'student', settings = {}, gemini, csv = EVENTS_CSV, now = 
           return { ...hold, start: zoned(hold.start), end: zoned(hold.end) };
         },
         remove: (calendar, id) => { up(); world.holds[id].status = 'cancelled'; },
+        update: (body, calendar, id) => { up(); world.updates++; world.holds[id] = JSON.parse(JSON.stringify(body)); },
+        // The holds and world.primary, as Google lists them when only times are asked for.
+        list: (calendar, { timeMin, timeMax, fields }) => {
+          up();
+          if (/summary|description|items\(\*/.test(fields || 'items(*')) throw new Error('This asks for more than times.');
+          const time = (side) => Date.parse(side.date ? side.date + 'T00:00:00+02:00' : /[Z+]/.test(side.dateTime) ? side.dateTime : side.dateTime + '+02:00');
+          const zoned = (side) => (side.date ? side : { dateTime: new Date(time(side)).toISOString() });
+          return { items: [...Object.values(world.holds), ...world.primary]
+            .filter((item) => time(item.start) < Date.parse(timeMax) && time(item.end) > Date.parse(timeMin))
+            .map(({ id, status, transparency, start, end, attendees }) => ({ id, status, transparency, start: zoned(start), end: zoned(end), attendees })) };
+        },
       },
     },
     Gmail: { Users: {
+      Messages: {
+        list: (me, { q }) => { world.queries.push(q); return { messages: world.mail.map(({ id }) => ({ id })) }; },
+        get: (me, id) => {
+          world.opened++;
+          const { from, results, subject, text = '', html = '', date = '2027-01-05T09:00:00+02:00' } = world.mail.find((item) => item.id === id);
+          const part = (mimeType, body) => ({ mimeType, body: { data: [...Buffer.from(body)] } });
+          return { id, internalDate: String(Date.parse(date)), payload: { mimeType: 'multipart/alternative',
+            headers: [['From', from], ['Subject', subject], ['Authentication-Results', results]].filter(([, value]) => value).map(([name, value]) => ({ name, value })),
+            parts: [text && part('text/plain', text), html && part('text/html', html)].filter(Boolean) } };
+        },
+      },
       Drafts: {
         create: ({ message }) => {
           const id = 'r-' + (++world.draftsMade);
