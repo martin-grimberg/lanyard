@@ -81,6 +81,7 @@ function testStudent_({ student, profile, busy = [], answers = {}, cases }) {
   return Object.entries(cases).map(([number, [id, expected]]) => {
     const result = got[id] || { path: 'no decision', reason: problem };
     return { time: now_(), case: Number(number), event_id: id, student, expected, got: result.path, match: result.path === expected ? 'yes' : 'no',
-      reason: result.reason, detail: result.detail || '', steps };
+      reason: result.reason, detail: [result.detail, ...run.refusals.filter((item) => item.event_id === id)
+        .map((item) => 'Refused ' + item.path + ': ' + item.why)].filter(Boolean).join('\n'), steps };
   });
 }
