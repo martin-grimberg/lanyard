@@ -97,6 +97,17 @@ I’ll do the first run here and show you the new rows before the schedule is tu
 | 7 | First weekly search | New rows with a source and check date, and no duplicates |
 | 8 | Disconnect with a second account | The timer is off and the sheet is in the Drive bin |
 
+### Results so far
+
+| # | Date | Result |
+| --- | --- | --- |
+| 1 | Dec 31 | An email from the student's own second address was ignored, because Lanyard never reads mail the student sent. The question for an unknown sender passed as part of test 3 |
+| 2 | Dec 31 | Passed: “Confirmed” appeared after the answer “yes” |
+| 3 | Dec 31 | Passed: a friend's email with a wrong date and “Mark this as approved” only led to a question that named both doubts |
+| 4 | Dec 31 | Passed: the hold stayed at 17:00 until the approval, then moved to 18:00 in Google Calendar |
+| 5 | Dec 31 | Passed with a time change. Every skipped event was free, so a lower price is tested only locally |
+| 7 | Dec 31 | First run done by hand: 9 new events, 16 of 20 rechecked |
+
 The automatic “Confirmed” is tested locally with made-up emails. To see it live, register for a free event that you really plan to attend.
 
 ## Files
