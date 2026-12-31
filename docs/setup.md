@@ -62,7 +62,7 @@ The app keeps its own counts in `GEMINI_USE`. Days start at midnight Pacific tim
 
 ## Weekly search
 
-A scheduled Claude Code task follows [weekly-search.md](weekly-search.md). It needs this repository and the Google Sheets connector, and nothing else.
+A scheduled Claude Code task follows [weekly-search.md](weekly-search.md). It runs on Sundays at 05:43 Israel time and uses this repository and the Google Sheets connector.
 
 ## Guest demo
 
