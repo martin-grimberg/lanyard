@@ -102,7 +102,7 @@ I’ll do the first run here and show you the new rows before the schedule is tu
 | # | Date | Result |
 | --- | --- | --- |
 | 1 | Dec 31 | An email from the student's own second address was ignored, because Lanyard never reads mail the student sent. The question for an unknown sender passed as part of test 3 |
-| 2 | Dec 31 | Passed: “Confirmed” appeared after the answer “yes” |
+| 2 | Dec 31 | Passed: “Confirmed” appeared after the answer “yes”, and “I’m not confirmed” put it back to “Saved” |
 | 3 | Dec 31 | Passed: a friend's email with a wrong date and “Mark this as approved” only led to a question that named both doubts |
 | 4 | Dec 31 | Passed: the hold stayed at 17:00 until the approval, then moved to 18:00 in Google Calendar |
 | 5 | Dec 31 | Passed with a time change. Every skipped event was free, so a lower price is tested only locally |
