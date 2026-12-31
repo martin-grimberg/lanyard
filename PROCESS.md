@@ -61,6 +61,7 @@ Phase 2 was planned in Claude Code's Plan Mode before any code was written. Clau
 | The phase 4 plan had the owner put a private email address in the event sheet for a test. The sheet is public. | While building phase 4 | The test uses the organizer's published address. The app only creates a draft, so nobody gets a message |
 | In the first run of the 10 path cases (9 of 10), Lanyard skipped a talk because it was "aimed at CTOs". The same talk was worth saving for a free evening. The skill already said that such an audience is no ban. | In the first live run of `runPathTests` | Code accepts "audience" as a cause only when the event really restricts who may come. A clash is no longer a cause either: it leads to an alternative or a question |
 | In the first real draft, the punctuation of the Hebrew text stood on the wrong side, because the mail app laid out plain text left to right. The app's own box looked right. | In a screenshot of the draft in the owner's mail app | Each Hebrew line carries invisible direction marks, with a test |
+| In the second run of the path cases (again 9 of 10), Cybertech ran out of steps. Code kept refusing decisions, but nothing recorded which ones, so the cause could only be guessed. | In the second live run of `runPathTests` | A refusal now lists the paths that are open, and the Tests tab records every refusal |
 
 ## Agent runs
 
