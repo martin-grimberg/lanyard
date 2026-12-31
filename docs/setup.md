@@ -4,7 +4,7 @@
 
 The catalogue is the Google Sheet "Lanyard events".
 
-1. Keep `Events` as its **first tab**, with the header row unchanged and all cells as plain text, so Sheets doesn't change the dates.
+1. Keep `Events` as its **first tab**, before `Search log`, with the header row unchanged and all cells as plain text, so Sheets doesn't change the dates.
 2. Keep it shared as "Anyone with the link", Viewer. Put nothing private in it.
 3. For the setup below, copy its id, the long part of the address between `/d/` and `/edit`.
 
@@ -30,10 +30,10 @@ The catalogue is the Google Sheet "Lanyard events".
 
 1. Create a project at [script.google.com](https://script.google.com/create) and name it Lanyard.
 2. In Project Settings, turn on "Show appsscript.json manifest file in editor".
-3. In the editor, replace the contents of `appsscript.json` and `Code.gs` with the files in `src/student/`. Add script files named `Gemini`, `Profile`, `Chat`, `Calendar`, `Decisions`, `Mail`, `Agent` and `PathTests`, and HTML files named `Index` and `Skill`, from the same folder. `Skill` holds plain text: delete everything the editor puts in a new HTML file first. Then add the shared files from `src/shared/`: a script file named `Catalogue`, and HTML files named `Style` and `Badges`.
+3. In the editor, replace the contents of `appsscript.json` and `Code.gs` with the files in `src/student/`. Add script files named `Gemini`, `Profile`, `Chat`, `Calendar`, `Decisions`, `Mail`, `Agent`, `Daily`, `Confirm` and `PathTests`, and HTML files named `Index` and `Skill`, from the same folder. `Skill` holds plain text: delete everything the editor puts in a new HTML file first. Then add the shared files from `src/shared/`: a script file named `Catalogue`, and HTML files named `Style` and `Badges`.
 4. Create a Gemini key in [AI Studio](https://aistudio.google.com/apikey). In Project Settings, under Script Properties, add it as `GEMINI_API_KEY`. Never put it in a file or a chat. Add the catalogue's id as `CATALOGUE_SHEET_ID`.
 5. Choose Deploy, New deployment, Web app. Execute as "User accessing the web app". Access: "Anyone with Google account".
-6. Open the link, fill in the profile and ask a question. Under "Connections and activity", tick the calendars that count for clashes and run each check. Close the page after "Daily check" and come back three minutes later.
+6. Open the link, fill in the profile and ask a question. Under "Connections and activity", tick the calendars that count for clashes and run each check. In "Since your last visit", press "Turn it on" for the daily check. Close the page and come back three minutes later: the box shows the time of the first run.
 
 To use a different model, add a script property named `GEMINI_MODEL`.
 
@@ -48,6 +48,21 @@ Add any of these script properties to change a limit. They work at once, without
 | `GEMINI_PER_MINUTE` | 12 | Requests to the main model by all students in 60 seconds. Google allows 15 |
 
 The app keeps its own counts in `GEMINI_USE`. Days start at midnight Pacific time, usually 10:00 in Israel.
+
+### What the app keeps in the student's sheet
+
+| Tab | Content |
+| --- | --- |
+| Log | One line for each daily check, email check and setup step |
+| Profile | The student's choices, without a name |
+| Decisions | Each decision with its reason, result and the facts it was based on. The newest row of an event is its state |
+| Approvals | The exact details of each hold, change or draft, and whether it was approved |
+| Notices | What "Since your last visit" shows |
+| Emails | For each email it opened: the message's id, date and result, and for confirmations also the sender's domain and status. Never the text |
+
+## Weekly search
+
+A scheduled Claude Code task follows [weekly-search.md](weekly-search.md). It needs this repository and the Google Sheets connector, and nothing else.
 
 ## Guest demo
 

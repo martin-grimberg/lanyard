@@ -6,7 +6,7 @@ For each event, Lanyard picks one of five paths: skip it, ask the student a ques
 
 ## Status
 
-Phases 1 to 4 are done. Sign-in, permissions, timers and Gemini work with real Google accounts, and students can browse 20 real events, save a profile and chat in English or Hebrew. The agent checks each event, then skips it, asks a question or proposes a calendar hold that is added only after approval. It also prepares messages to organizers, as Gmail drafts or text to copy, and offers alternatives for events that clash. Next is phase 5: confirmation emails, the daily check and the weekly search.
+Phases 1 to 4 are done. Sign-in, permissions, timers and Gemini work with real Google accounts, and students can browse real events, save a profile and chat in English or Hebrew. The agent checks each event, then skips it, asks a question or proposes a calendar hold that is added only after approval. It also prepares messages to organizers, as Gmail drafts or text to copy, and offers alternatives for events that clash. Phase 5 is being tested: a daily check that runs with the page closed, confirmation emails and a weekly search for new events.
 
 - [PRD.md](PRD.md): what it does, how it decides and the build plan
 - [PROCESS.md](PROCESS.md): plan, decisions, mistakes and tests, updated during the build
@@ -14,7 +14,10 @@ Phases 1 to 4 are done. Sign-in, permissions, timers and Gemini work with real G
 - [docs/phase-2-plan.md](docs/phase-2-plan.md): the plan, limits and test results for phase 2
 - [docs/phase-3-plan.md](docs/phase-3-plan.md): the plan for the first agent and Calendar, and its live results
 - [docs/phase-4-plan.md](docs/phase-4-plan.md): the plan for messages and alternatives, the 10 test cases and the live results
+- [docs/phase-5-plan.md](docs/phase-5-plan.md): the plan for confirmation emails, the daily check and the weekly search
+- [docs/weekly-search.md](docs/weekly-search.md): the instructions of the weekly search
 - [.claude/skills/evaluate-event/SKILL.md](.claude/skills/evaluate-event/SKILL.md): how the agent judges an event
+- [.claude/skills/verify-event/SKILL.md](.claude/skills/verify-event/SKILL.md): how a new event is confirmed before it enters the list
 - [docs/setup.md](docs/setup.md): how to set up and deploy the app
 - [design/main-screen.dc.html](design/main-screen.dc.html): source of the main screen design
 
