@@ -69,6 +69,7 @@ Phase 2 was planned in Claude Code's Plan Mode before any code was written. Clau
 | A confirmation email that arrived before the daily check also refreshed the saved facts, so a moved event would have gone unnoticed. | By a test of an approval that stopped halfway | A decision keeps the facts it was based on, and only the daily check may update them, with a test |
 | In the first weekly search, a page for a talk on January 14 said "Event Ended", and some pages came back as copies that were weeks old. The new skill had no rule for either. | During the first run | The skill now says to use the copy's date, and to report a page that contradicts itself instead of guessing |
 | An event moved and then moved back. The page still showed the first report, and an unanswered offer to move the hold stayed open. | In Martin's screenshot of the first 08:00 check with real changes | Each new change replaces the older report and closes the older offer, with a test |
+| The first real confirmation, from Meetup, wasn't recognised. Its subject is "See you at: ..." and it never says "registered". The tests had only emails that Claude made up. | In a live test with a real registration | That exact form now counts as a confirmation, and a test uses the wording of the real email |
 
 ## Agent runs
 
