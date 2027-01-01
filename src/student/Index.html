@@ -855,8 +855,10 @@
 
   $('refresh').onclick = refresh;
   $('disconnect').onclick = () => run('disconnect', $('disconnect'), $('disconnect-result'), () => {
-    Object.assign(state, { view: { events: {}, proposals: [], history: [], report: { last: '', problems: [], notices: [] } }, done: null, confirm: null });
+    Object.assign(state, { dailyOn: false, view: { events: {}, proposals: [], history: [], report: { last: '', problems: [], notices: [] } }, done: null, confirm: null });
     showProfile(null);
+    $('sheet').textContent = 'Daily check is off.';
+    $('log').replaceChildren();
   });
   start();
 </script>

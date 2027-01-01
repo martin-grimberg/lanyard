@@ -109,7 +109,7 @@ I’ll do the first run here and show you the new rows before the schedule is tu
 | 5 | Dec 31 | Passed with a time change. Every skipped event was free, so a lower price is tested only locally |
 | 6 | Jan 1 | Passed: the 08:18 run found with the page closed that the event was back at 17:00, and offered to move the hold. It also showed an outdated report about another event. That was fixed and checked live the same day, and the approved move put the hold back at 17:00 |
 | 7 | Dec 31 | First run done by hand: 9 new events, 16 of 20 rechecked. The first scheduled run is on January 3 |
-| 8 | Jan 1 | In progress. The timer never ran for a friend's account until they could view the script. Then it ran at 16:08. Disconnect is still to be tested |
+| 8 | Jan 1 | Passed with a friend's account. At first the timer never ran, until the script was shared for viewing. It then ran at 16:08, and again at 16:12 with only link access. After Disconnect their timers were gone, the sheet was in the Drive bin and Google asked for access again |
 
 The automatic “Confirmed” passed live on January 1 with a real Meetup registration, after a fix: Meetup's email says “See you at:” and never “registered”. The hold became “Confirmed: …” after its own approval.
 
