@@ -558,7 +558,7 @@
       line('Clashes', item.note);
       line('Place', item.place);
       line('Notes', item.description);
-    }
+    } else line('Notes', item.description.split('\n')[0]);
     const content = [...waitingLine(item)];
     if (item.retry) content.push(make('p', 'bad', 'You approved this one, but Calendar didn’t confirm it. You can try again.'));
     if (item.changedByYou) content.push(make('p', '', 'You changed this hold yourself in Google Calendar. This puts my version back, with the new time.'));

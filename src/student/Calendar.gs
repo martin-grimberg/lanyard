@@ -169,10 +169,11 @@ function insertHold_(approvalId, details) {
 function updateHold_(approvalId, details) {
   const hold = readHold_(approvalId);
   if (!hold) throw new Error('That hold isn’t in your calendar any more.');
-  Object.assign(hold, details.change === 'rename' ? { summary: details.title } : holdBody_(details));
+  const renames = details.change === 'rename';
+  Object.assign(hold, renames ? { summary: details.title, description: registerNote_(hold.description, details.title) } : holdBody_(details));
   retry_(() => Calendar.Events.update(hold, 'primary', holdId_(approvalId), { sendUpdates: 'none' }));
   const saved = readHold_(approvalId);
-  if (!saved || !(details.change === 'rename' ? saved.summary === details.title : sameHold_(saved, details))) {
+  if (!saved || !(renames ? saved.summary === details.title && registerNote_(saved.description, details.title) === String(saved.description || '') : sameHold_(saved, details))) {
     throw new Error('Calendar didn’t confirm the change. Look in your calendar, or try again.');
   }
 }
