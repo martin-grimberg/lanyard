@@ -388,7 +388,10 @@ function proposeMove_(event, row) {
   const slot = slot_(event);
   const details = holdDetails_(event, checkTime_(slot, chosenCalendars_(), busyExcept_(current.row.id)));
   const same = (name) => details[name] === current.details[name];
-  if (['allDay', 'start', 'end', 'firstDay', 'lastDay'].every(same)) return false;
+  if (['allDay', 'start', 'end', 'firstDay', 'lastDay'].every(same)) {
+    closeProposals_(event.id, 'replaced'); // It moved back before the student answered.
+    return false;
+  }
   const hold = readHold_(current.row.id);
   if (!hold) return false;
   closeProposals_(event.id, 'replaced');

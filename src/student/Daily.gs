@@ -10,7 +10,7 @@
 
 const NOTICES = ['id', 'time', 'event_id', 'event', 'kind', 'key', 'text', 'state', 'message_id', 'until'];
 /** Kinds of notice where only the newest one matters. */
-const ONE_AT_A_TIME = ['deadline', 'soon', 'clash', 'cancelled', 'question'];
+const ONE_AT_A_TIME = ['deadline', 'soon', 'clash', 'cancelled', 'question', 'back'];
 const LAST_CHECK_KEY = 'LAST_CHECK';
 const DAYS_AHEAD = 7;
 const RUN_LIMIT_MS = 4 * 60 * 1000; // Google stops a run after 6 minutes.
@@ -123,6 +123,7 @@ function checkChanges_({ events, hidden }) {
   let failed = null;
   Object.values(latest_(readTab_('Decisions', DECISIONS))).forEach((row) => {
     // An approval that stopped halfway belongs to the student. Its event waits until they finish it.
+    if (row.result === REOPENED) { stillOpen_(events.find((item) => item.id === row.event_id), row); return; }
     if (!RESULTS[row.result] || approvals.some((item) => item.event_id === row.event_id && open_(item) && item.state === 'approved')) return;
     try {
       const event = events.find((item) => item.id === row.event_id);
@@ -134,6 +135,19 @@ function checkChanges_({ events, hidden }) {
   });
   if (failed) throw failed;
   return count;
+}
+
+/** An event that waits for a new look can change again. Its badge and its unread notice must say how it is now. */
+function stillOpen_(event, row) {
+  const before = readFacts_(row);
+  if (!event || !before) return;
+  const text = Object.values(changes_(before, JSON.parse(facts_(event)), event)).join(' ');
+  if (!text) return;
+  decide_(event, { path: row.path, reason: text, skill: DAILY, result: REOPENED });
+  const unread = readTab_('Notices', NOTICES).filter((item) => item.event_id === event.id && item.state === 'new' && ['back', 'change'].includes(item.kind));
+  if (!unread.length) return; // The student already knows it waits for a new look.
+  unread.forEach((item) => setNotice_(item, 'replaced'));
+  addNotice_(event, 'back', '', 'This one is waiting for a new look. ' + text);
 }
 
 /** A cancelled event, or one that left the list before its day. */
@@ -179,6 +193,7 @@ function changed_(event, row, approvals, profile, today) {
   const text = Object.values(changes).join(' ');
   if (saved) {
     const moved = changes.when && proposeMove_(event, row);
+    if (changes.when) settleNotices_(event.id, ['moved']); // An older move is out of date now.
     carry_(event, row, { reason: text, skill: DAILY, facts: facts_(event) });
     return addNotice_(event, moved ? 'moved' : 'change', '', text + (moved ? ' I can move your hold if you say yes.' : ''));
   }

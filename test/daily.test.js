@@ -135,6 +135,28 @@ test('a skipped event returns for a date, a lower price, an audience or reopened
   }
 });
 
+test('an event that changes again, or back, never leaves an old report standing', () => {
+  const skipped = student({ saved: false });
+  skipped.app.skipEvent({ eventId: 'e1' });
+  skipped.change({ start_date: '2027-01-15' });
+  skipped.app.runDailyNow();
+  skipped.change({});
+  const view = skipped.app.runDailyNow();
+  assert.deepStrictEqual(skipped.kinds(view), ['back']);
+  assert.match(view.report.notices[0].text, /from Fri 15 Jan .* to Thu 14 Jan/);
+  assert.deepStrictEqual([view.events.e1.result, view.events.e1.reason.includes('to Thu 14 Jan')], ['Unchecked again', true]);
+  skipped.app.dismissNotices([view.report.notices[0].id]);
+  skipped.change({ place: 'Room 2' });
+  assert.deepStrictEqual(skipped.kinds(skipped.app.runDailyNow()), []);
+
+  const saved = student();
+  saved.change({ start_date: '2027-01-15' });
+  saved.app.runDailyNow();
+  saved.change({});
+  const back = saved.app.runDailyNow();
+  assert.deepStrictEqual([saved.kinds(back), back.proposals.length], [['change'], 0]);
+});
+
 test('a skip by code comes back only when the code would now let it through', () => {
   const { app, change } = student({ event: { online: 'no', area: 'haifa' }, saved: false });
   app.checkMyEvents();
