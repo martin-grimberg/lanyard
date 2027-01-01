@@ -23,6 +23,9 @@ Updated during the build.
 | Dec 30, 2026 | Organizer contacts live in two sheet columns that Gemini never sees | A model can invent an address, and text on an event page could suggest one |
 | Dec 30, 2026 | Code writes the message, and Gemini adds only one or two questions | The recipient, event and date must be right, and no personal detail should slip in |
 | Dec 30, 2026 | Code refuses to save an event with no published price when its organizer can be asked | The light model ignores written rules, as phase 3 showed |
+| Dec 31, 2026 | The daily check uses no Gemini | Dates, prices and matching emails are exact, so code does it, and each student keeps all their daily answers |
+| Dec 31, 2026 | A doubtful confirmation email becomes a question | These emails have no common format, and anyone can send one. A wrong "Confirmed" costs a seat, a question costs one press |
+| Dec 31, 2026 | A moved event only proposes a new time for the hold | The calendar belongs to the student, so every change needs its own approval |
 
 ### Plan Mode
 
@@ -61,6 +64,11 @@ Phase 2 was planned in Claude Code's Plan Mode before any code was written. Clau
 | The phase 4 plan had the owner put a private email address in the event sheet for a test. The sheet is public. | While building phase 4 | The test uses the organizer's published address. The app only creates a draft, so nobody gets a message |
 | In the first run of the 10 path cases (9 of 10), Lanyard skipped a talk because it was "aimed at CTOs". The same talk was worth saving for a free evening. The skill already said that such an audience is no ban. | In the first live run of `runPathTests` | Code accepts "audience" as a cause only when the event really restricts who may come. A clash is no longer a cause either: it leads to an alternative or a question |
 | In the first real draft, the punctuation of the Hebrew text stood on the wrong side, because the mail app laid out plain text left to right. The app's own box looked right. | In a screenshot of the draft in the owner's mail app | Each Hebrew line carries invisible direction marks, with a test |
+| In the second run of the path cases (again 9 of 10), Cybertech ran out of steps. Code kept refusing decisions, but nothing recorded which ones, so the cause could only be guessed. | In the second live run of `runPathTests` | A refusal now lists the paths that are open, and the Tests tab records every refusal |
+| Google joins overlapping busy blocks into one. A saved hold hid a new class at the same time in the same calendar, so the planned clash check would never have found it. | While building the daily check | The main calendar is read event by event, asking Google only for times and never for titles, with a test |
+| A confirmation email that arrived before the daily check also refreshed the saved facts, so a moved event would have gone unnoticed. | By a test of an approval that stopped halfway | A decision keeps the facts it was based on, and only the daily check may update them, with a test |
+| In the first weekly search, a page for a talk on January 14 said "Event Ended", and some pages came back as copies that were weeks old. The new skill had no rule for either. | During the first run | The skill now says to use the copy's date, and to report a page that contradicts itself instead of guessing |
+| An event moved and then moved back. The page still showed the first report, and an unanswered offer to move the hold stayed open. | In Martin's screenshot of the first 08:00 check with real changes | Each new change replaces the older report and closes the older offer, with a test |
 
 ## Agent runs
 

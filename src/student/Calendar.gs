@@ -1,9 +1,10 @@
 /**
  * Lanyard, student app: everything that touches Google Calendar.
  *
- * Clash checks read only busy times, never titles. The two functions that change
- * the calendar, insertHold_ and removeHold_, are called only from Decisions.gs,
- * after the student's approval is recorded there. Gemini can't reach them.
+ * Clash checks read only busy times, never titles. The three functions that change
+ * the calendar, insertHold_, updateHold_ and removeHold_, are called only from
+ * Decisions.gs, after the student's approval is recorded there. Gemini and the daily
+ * check can't reach them.
  */
 
 const CALENDARS_KEY = 'CALENDARS';
@@ -69,8 +70,33 @@ function busyTimes_(calendars, from, to) {
 }
 
 /**
+ * Busy times without one hold, for checking a hold that is already in the main calendar. Google joins busy blocks that
+ * overlap, so the main calendar is read event by event. Only times come back, never titles.
+ */
+function busyExcept_(approvalId) {
+  return (calendars, from, to) => {
+    const others = calendars.filter((id) => id !== 'primary');
+    const blocks = others.length ? busyTimes_(others, from, to) : [];
+    if (!calendars.includes('primary')) return blocks;
+    const query = {
+      timeMin: new Date(from).toISOString(), timeMax: new Date(to).toISOString(), singleEvents: true, maxResults: 250,
+      fields: 'items(id,status,transparency,start,end,attendees(self,responseStatus)),nextPageToken',
+    };
+    const time = (side) => (side.date ? instant_(side.date + 'T00:00') : new Date(side.dateTime).getTime());
+    do {
+      const page = retry_(() => Calendar.Events.list('primary', query));
+      (page.items || []).filter((item) => item.id !== holdId_(approvalId) && item.status !== 'cancelled' && item.transparency !== 'transparent'
+        && !(item.attendees || []).some((guest) => guest.self && guest.responseStatus === 'declined'))
+        .forEach((item) => blocks.push([time(item.start), time(item.end)]));
+      query.pageToken = page.nextPageToken;
+    } while (query.pageToken);
+    return blocks;
+  };
+}
+
+/**
  * Checks one event or hold. `status` is "free", "clash" or "unknown". Only a known start time can be "free".
- * `note` is what the student sees. Only the path tests pass their own `busy`, for a made-up calendar.
+ * `note` is what the student sees. `busy` is another way to read busy times: without one hold, or from a made-up calendar.
  */
 function checkTime_(slot, calendars, busy = busyTimes_) {
   if (!slot.start) return { status: 'unknown', note: 'Time not confirmed, so I can’t tell if you’re free.' };
@@ -107,9 +133,13 @@ function local_(time) {
   return Utilities.formatDate(new Date(time), TIME_ZONE, 'yyyy-MM-dd HH:mm').replace(' ', 'T');
 }
 
-/** The next day of a plain date. An all-day event in Calendar ends on the day after its last day. */
+function addDays_(date, days) {
+  return new Date(Date.parse(date + 'T00:00:00Z') + days * 24 * HOUR_MS).toISOString().slice(0, 10);
+}
+
+/** An all-day event in Calendar ends on the day after its last day. */
 function dayAfter_(date) {
-  return new Date(Date.parse(date + 'T00:00:00Z') + 24 * HOUR_MS).toISOString().slice(0, 10);
+  return addDays_(date, 1);
 }
 
 /**
@@ -117,13 +147,8 @@ function dayAfter_(date) {
  * so a retry or a double click finds the first hold instead of adding a second one.
  */
 function insertHold_(approvalId, details) {
-  const id = holdId_(approvalId);
-  const time = (local) => ({ dateTime: local + ':00', timeZone: TIME_ZONE });
   const body = {
-    id, summary: details.title, description: details.description, location: details.place,
-    start: details.allDay ? { date: details.firstDay } : time(details.start),
-    end: details.allDay ? { date: dayAfter_(details.lastDay) } : time(details.end),
-    transparency: details.allDay ? 'transparent' : 'opaque',
+    id: holdId_(approvalId), ...holdBody_(details),
     source: { title: 'Event page', url: details.url },
     extendedProperties: { private: { lanyardApproval: approvalId } },
   };
@@ -138,6 +163,29 @@ function insertHold_(approvalId, details) {
   if (!saved || !sameHold_(saved, details)) {
     throw new Error('Calendar didn’t confirm the hold, so I won’t say it’s saved. Look in your calendar, or try again.');
   }
+}
+
+/** Moves or renames one hold after an approval, then reads it back. Anything else the student added to it stays. */
+function updateHold_(approvalId, details) {
+  const hold = readHold_(approvalId);
+  if (!hold) throw new Error('That hold isn’t in your calendar any more.');
+  Object.assign(hold, details.change === 'rename' ? { summary: details.title } : holdBody_(details));
+  retry_(() => Calendar.Events.update(hold, 'primary', holdId_(approvalId), { sendUpdates: 'none' }));
+  const saved = readHold_(approvalId);
+  if (!saved || !(details.change === 'rename' ? saved.summary === details.title : sameHold_(saved, details))) {
+    throw new Error('Calendar didn’t confirm the change. Look in your calendar, or try again.');
+  }
+}
+
+/** What an approval decides about a hold, in Calendar's form. */
+function holdBody_(details) {
+  const time = (local) => ({ dateTime: local + ':00', timeZone: TIME_ZONE });
+  return {
+    summary: details.title, description: details.description, location: details.place,
+    start: details.allDay ? { date: details.firstDay } : time(details.start),
+    end: details.allDay ? { date: dayAfter_(details.lastDay) } : time(details.end),
+    transparency: details.allDay ? 'transparent' : 'opaque',
+  };
 }
 
 /** The hold in Calendar, or null when it's gone. Throws if the event there wasn't made by Lanyard. */

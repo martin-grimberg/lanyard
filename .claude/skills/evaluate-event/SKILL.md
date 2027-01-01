@@ -23,7 +23,7 @@ Judge one event at a time, from its own facts and this student's profile. Never 
   - `clash`: the event is worth it, the calendar check says "clash", and no alternative fits.
   - `fit`: something else decides it, such as an unclear audience or a level that may be too high. Write one short yes/no question about what the student wants or knows. "Yes" must mean they want the event. Don't ask what only the organizer knows. When the audience names graduate students, ask whether the student is one.
 - **Alternative** when the event is worth it but clashes. Call `find_alternatives` first and pick the one closest in topic to the event the student is missing. Compare the titles, not only the fields. If none of them would teach something similar, ask about the clash instead.
-- **Write** when the topic fits, the student is free, `organizer_contact` is "yes", and the page leaves something open that only the organizer knows: whether students may come (`access`), what it costs (`price`) or how to sign up (`registration`). Name it in `unclear` and write one or two questions.
+- **Write** when the topic fits, the student is free, and `can_ask_organizer` names something only the organizer knows: whether students may come (`access`), what it costs (`price`) or how to sign up (`registration`). Name it in `unclear` and write one or two questions. When `can_ask_organizer` is empty, there is nothing to write about.
 - **Save** when the topic fits and nothing important speaks against it. The calendar must be checked first.
 
 Don't ask when you can decide. Most events need no question.

@@ -36,7 +36,7 @@ test('a message is prepared with the sheet’s contact, and Gmail stays untouche
   assert.strictEqual(drafts().length, 0);
   const sent = JSON.stringify(world.requests.map((request) => request.body));
   assert.ok(!sent.includes('team@example.org'));
-  assert.ok(sent.includes('organizer_contact'));
+  assert.ok(sent.includes('can_ask_organizer'));
 });
 
 test('approving creates exactly one draft with the text that was shown, and reads it back', () => {
@@ -173,6 +173,15 @@ test('an event for graduate students needs a question before it’s saved', () =
   assert.strictEqual(run().events.e1.ask.type, 'fit');
   assert.match(why(1), /graduate students/);
   assert.strictEqual(app.answerQuestion({ eventId: 'e1', answer: 'yes' }).proposals.length, 1);
+});
+
+test('a refusal names the paths that are open, and an event with nothing to ask about says so', () => {
+  const { run, world } = student([calls(SKILL, LOOK, decide(WRITE)), calls(decide({ path: 'save' }))],
+    { event: { start_time: '', price_ils: '0', audience: 'Student pass needs a student certificate' } });
+  assert.strictEqual(run().events.e1.state, 'worth');
+  assert.match(world.requests[0].body.contents[0].parts[0].text, /"can_ask_organizer":\[\]/);
+  assert.deepStrictEqual([...world.requests[1].body.contents.at(-1).parts.at(-1).functionResponse.response.refused[0].allowed_paths],
+    ['save', 'skip, only for a wrong topic', 'ask with question_type fit']);
 });
 
 // Alternatives

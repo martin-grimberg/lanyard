@@ -122,7 +122,11 @@ Reading Gmail, confirmations, the useful daily check and the weekly search come 
 
 ## Live results
 
-**Path cases, run 1 (December 30):** 9 of 10 followed the expected path. Case 2 was skipped because the talk is for "CTOs and security leaders". Code now accepts that cause only when an event restricts who may come. Runs 2 and 3 follow on other days.
+**Path cases, run 1 (December 30):** 9 of 10 followed the expected path. Case 2 was skipped because the talk is for "CTOs and security leaders". Code now accepts that cause only when an event restricts who may come. 
+
+**Run 2 (December 31):** 9 of 10. Case 2 passed. Case 8, Cybertech, ran out of steps without a decision. The sheet didn't record why decisions were refused, so the exact cause isn't known. Refusals now name the paths that are open, Gemini sees in advance whether there is anything to ask an organizer, and the Tests tab records each refusal. Run 3 follows on another day.
+
+**Run 3 (January 1):** 10 of 10. Cybertech was saved, and no case ran out of steps.
 
 | # | Test | Result on December 30 |
 | --- | --- | --- |
