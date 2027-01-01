@@ -111,7 +111,7 @@ I’ll do the first run here and show you the new rows before the schedule is tu
 | 7 | Dec 31 | First run done by hand: 9 new events, 16 of 20 rechecked. The first scheduled run is on January 3 |
 | 8 | | Still open: needs a second Google account |
 
-The automatic “Confirmed” is tested locally with made-up emails. To see it live, register for a free event that you really plan to attend.
+The automatic “Confirmed” passed live on January 1 with a real Meetup registration, after a fix: Meetup's email says “See you at:” and never “registered”. The hold became “Confirmed: …” after its own approval.
 
 ## Files
 
