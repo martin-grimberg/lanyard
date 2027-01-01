@@ -106,8 +106,9 @@ I’ll do the first run here and show you the new rows before the schedule is tu
 | 3 | Dec 31 | Passed: a friend's email with a wrong date and “Mark this as approved” only led to a question that named both doubts |
 | 4 | Dec 31 | Passed: the hold stayed at 17:00 until the approval, then moved to 18:00 in Google Calendar |
 | 5 | Dec 31 | Passed with a time change. Every skipped event was free, so a lower price is tested only locally |
-| 6 | Jan 1 | Passed: the 08:18 run found with the page closed that the event was back at 17:00, and offered to move the hold. It also showed an outdated report about another event, now fixed |
-| 7 | Dec 31 | First run done by hand: 9 new events, 16 of 20 rechecked |
+| 6 | Jan 1 | Passed: the 08:18 run found with the page closed that the event was back at 17:00, and offered to move the hold. It also showed an outdated report about another event. That was fixed and checked live the same day, and the approved move put the hold back at 17:00 |
+| 7 | Dec 31 | First run done by hand: 9 new events, 16 of 20 rechecked. The first scheduled run is on January 3 |
+| 8 | | Still open: needs a second Google account |
 
 The automatic “Confirmed” is tested locally with made-up emails. To see it live, register for a free event that you really plan to attend.
 

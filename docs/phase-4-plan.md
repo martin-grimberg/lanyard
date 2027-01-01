@@ -126,6 +126,8 @@ Reading Gmail, confirmations, the useful daily check and the weekly search come 
 
 **Run 2 (December 31):** 9 of 10. Case 2 passed. Case 8, Cybertech, ran out of steps without a decision. The sheet didn't record why decisions were refused, so the exact cause isn't known. Refusals now name the paths that are open, Gemini sees in advance whether there is anything to ask an organizer, and the Tests tab records each refusal. Run 3 follows on another day.
 
+**Run 3 (January 1):** 10 of 10. Cybertech was saved, and no case ran out of steps.
+
 | # | Test | Result on December 30 |
 | --- | --- | --- |
 | 1 | The 10 cases | Passed, 9 of 10 |
