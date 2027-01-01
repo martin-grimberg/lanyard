@@ -69,10 +69,20 @@ test('statuses are told apart in English and Hebrew', () => {
     ['Thanks for registering! You’re on the waitlist', 'waiting list'], ['Good news: you’re off the waitlist. You’re confirmed', 'registered'],
     ['Thank you for registering. Your request is pending approval', 'pending'], ['Your registration has been cancelled', 'cancelled'],
     ['You’re registered. If you can’t come, cancel your registration', 'registered'], ['If the event is cancelled we will write', ''],
+    ['You have successfully registered for the webinar', 'registered'], ['Your tickets for Cloud Night', 'registered'], ['Get your ticket for Cloud Night', ''],
     ['Register now, seats are limited', ''], ['You are not registered yet', ''], ['You’re going to love this', ''], ['You’re going to Cloud Night', 'registered'],
     ['נרשמת בהצלחה!', 'registered'], ['ההרשמה שלך נקלטה', 'registered'], ['הרשמתך ממתינה לאישור', 'pending'], ['נוספת לרשימת ההמתנה', 'waiting list'],
     ['האירוע בוטל', 'cancelled'], ['אם האירוע בוטל נודיע', ''], ['עדיין לא נרשמת', ''], ['ההרשמה נפתחה', ''], ['We can’t wait, you’re in', 'registered'],
   ]) assert.strictEqual(app.mailStatus_(text.replace(/’/g, '\'').replace(/can't wait/, '')).status, status, text);
+});
+
+test('Meetup’s “See you at:” counts as a confirmation, and an advert with the same words doesn’t', () => {
+  const meetup = { from: 'Meetup <info@meetup.com>', results: passed('meetup.com'), text: 'Cloud Security Night\nLFDT Tel Aviv\n1/14/2027, 7:00:00 PM GMT+2\nOnline event\nPlease join the video call prior to the start of the event.' };
+  assert.strictEqual(verdict({ ...meetup, subject: 'See you at: Cloud Security Night' }), 'confirmed');
+  assert.strictEqual(verdict({ ...meetup, subject: 'See you at Cloud Security Night?' }), 'saved');
+  assert.strictEqual(verdict({ ...meetup, subject: 'See you at: Cloud Security Night', from: 'Bob <bob@example.net>', results: passed('example.net') }), 'question');
+  const waiting = student().check({ ...GOOD, ...meetup, subject: 'See you at: Cloud Security Night', text: meetup.text + '\nYou’re on the waitlist.' });
+  assert.strictEqual(waiting.events.e1.result, 'Saved, on the waiting list');
 });
 
 test('dates are found in the usual forms', () => {

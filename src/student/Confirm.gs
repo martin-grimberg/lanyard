@@ -18,7 +18,7 @@ const REGISTRATION_SITES = ['luma.com', 'luma-mail.com', 'meetup.com', 'eventbri
 const SHARED_SITES = ['gmail.com', 'google.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'yahoo.com', 'walla.co.il', 'forms.gle', 'github.io',
   'linktr.ee', 'linkedin.com', 'facebook.com', 'wixsite.com', 'bit.ly'];
 const COMMON_WORDS = ['the', 'and', 'for', 'with', 'from', 'your', 'how', 'into', 'של', 'על', 'עם', 'את', 'או'];
-const MAIL_WORDS = '{registered registration registering confirmed confirmation approved waitlist "waiting list" pending ticket RSVP going cancelled canceled '
+const MAIL_WORDS = '{registered registration registering confirmed confirmation approved waitlist "waiting list" pending ticket tickets RSVP going "see you at" cancelled canceled '
   + 'נרשמת נרשמתם נרשמתי הרשמה הרשמתך הרשמתכם ההרשמה הרישום אישור אושר אושרה כרטיס המתנה ההמתנה בוטל בוטלה}';
 /** A sentence that only says what could happen. */
 const MAYBE = /\b(if|unless|in case|should you|can be|may be|to cancel|until|not|never)\b|n't\b|(^|\s)(אם|במידה|במקרה|לא|טרם|ניתן לבטל)\s/i;
@@ -27,7 +27,7 @@ const STATUSES = [
   ['cancelled', /\b(registration|rsvp|ticket|order|event|meetup|spot|booking|webinar|session)\b.{0,80}\bcancell?ed\b|\bcancell?ed\s*:|^\s*cancell?ed\b|(האירוע|הכנס|ההרשמה|הרשמתך|הכרטיס|המפגש).{0,60}בוטל/i],
   ['waiting list', /\bwait(ing)?[ -]?list(ed)?\b|רשימת (ה)?המתנה/i],
   ['pending', /\b(pending|awaiting|waiting for|subject to) (host |organi[sz]er |final )?(approval|confirmation|review)\b|\brequest (has been |was )?(received|submitted)\b|\bwill be reviewed\b|(ממתין|ממתינה|ממתינים|בהמתנה|כפוף|כפופה) לאישור|בקשתך (התקבלה|נשלחה)/i],
-  ['registered', /\byou('re| are| have been|'ve been)( now| all| successfully| officially)* (registered|confirmed|signed up|set|in|approved|going(?! to (love|need|want|be|have|learn|see|hear|get|enjoy|like|miss|find)))\b|\b(registration|rsvp|ticket|spot|place|seat|booking|order)\b.{0,60}\b(confirmed|complete|completed|successful|approved|reserved|secured)\b|\b(registration|booking|order|rsvp) confirmation\b|\bthank(s| you)( so much)? for (registering|signing up|your registration)\b|\bsuccessfully registered\b|\b(here is|here's|here are) your tickets?\b|נרשמת(ם)?(?![א-ת])|(ההרשמה|הרשמתך|הרשמתכם|הרישום|השתתפותך).{0,40}(אושר|נקלט|הושל|התקבל|בוצע)|אישור (הרשמה|רישום|השתתפות)|תודה (שנרשמת|על הרשמתך|על ההרשמה)/i],
+  ['registered', /\byou('re| are| have been|'ve been)( now| all| successfully| officially)* (registered|confirmed|signed up|set|in|approved|going(?! to (love|need|want|be|have|learn|see|hear|get|enjoy|like|miss|find)))\b|\b(registration|rsvp|ticket|spot|place|seat|booking|order)\b.{0,60}\b(confirmed|complete|completed|successful|approved|reserved|secured)\b|\b(registration|booking|order|rsvp) confirmation\b|\bthank(s| you)( so much)? for (registering|signing up|your registration)\b|\bsuccessfully registered\b|\byou have (now |successfully )?registered\b|^\s*your tickets? for\b|\b(here is|here's|here are) your tickets?\b|נרשמת(ם)?(?![א-ת])|(ההרשמה|הרשמתך|הרשמתכם|הרישום|השתתפותך).{0,40}(אושר|נקלט|הושל|התקבל|בוצע)|אישור (הרשמה|רישום|השתתפות)|תודה (שנרשמת|על הרשמתך|על ההרשמה)/i],
 ];
 const STATUS_WORDS = {
   registered: 'you’re registered', 'waiting list': 'you’re on the waiting list', pending: 'the organizer still has to approve you', cancelled: 'your registration or the event is cancelled',
@@ -154,7 +154,10 @@ function readMail_(message, event, contact) {
     .split('\n').filter((line) => !/^\s*>/.test(line)).join('\n'); // Quoted lines belong to an older email.
   const text = (subject + '\n' + body)
     .replace(/[’`]/g, '\'').replace(/\bcan't wait\b/gi, ' ');
-  const { status, at } = mailStatus_(text);
+  const found = mailStatus_(text);
+  const at = found.at;
+  // Meetup's confirmation has no other word for it. The colon keeps out adverts such as "See you at Cyber Week!".
+  const status = found.status || (/^\s*see you at:/i.test(subject) ? 'registered' : '');
   const from = sender_(header('from'), header('authentication-results'));
   const doubts = [];
   if (status) {
