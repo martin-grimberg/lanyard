@@ -42,6 +42,16 @@
     return element;
   }
 
+  function say(element, text, className) {
+    element.textContent = text;
+    element.className = className || '';
+  }
+
+  /** Calls the server. Resolves with its answer or rejects with its error. */
+  const server = (name, input) => new Promise((resolve, reject) => {
+    google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[name](input);
+  });
+
   function icon(name, size) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');

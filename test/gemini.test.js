@@ -59,21 +59,21 @@ test('the counts restart at midnight Pacific time, not in Israel', () => {
   ask(app, world);
 });
 
-test('the 13th request in a minute waits its turn', () => {
+test('the 10th request in a minute waits its turn', () => {
   const { app, world } = load({ gemini: OK });
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 9; i++) {
     world.userKey = 'student-' + i;
     app.askGemini_({});
     world.now += 1000;
   }
-  world.userKey = 'student-13';
+  world.userKey = 'student-10';
   const { state, wait } = stop(() => app.askGemini_({}));
   assert.strictEqual(state, 'busy');
-  assert.strictEqual(wait, 48);
-  assert.strictEqual(world.requests.length, 12);
+  assert.strictEqual(wait, 51);
+  assert.strictEqual(world.requests.length, 9);
   world.now += wait * 1000;
   app.askGemini_({});
-  assert.strictEqual(world.requests.length, 13);
+  assert.strictEqual(world.requests.length, 10);
 });
 
 test('everyone stops when the shared total is used up', () => {

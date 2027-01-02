@@ -10,11 +10,40 @@
 const SHEET_ID_KEY = 'SHEET_ID';
 const LOG_RANGE = 'Log!A:C';
 
+/** Script properties with these names replace the defaults, without a new deployment. The guest demo has 120 a day and 4 a minute. */
+const DEFAULT_LIMITS = { GEMINI_DAILY_PER_STUDENT: 20, GEMINI_DAILY_TOTAL: 330, GEMINI_PER_MINUTE: 9 };
+const BACKUP_LIMITS = { day: 15, minute: 4 };
+const LIMIT_TEXT = {
+  person: (answers, time) => 'That’s your ' + answers + ' Gemini answers for today. They come back at ' + time + '.',
+  everyone: (time) => 'The whole class has used up today’s Gemini answers. They come back around ' + time + '. Events and your profile still work.',
+};
+
+/** What the chat can't do here, and where the student can. */
+const CHAT_ACTIONS = `You can't use a calendar, approve a hold, send email or change the profile,
+  and you never claim you did. To save a date or write to an organizer, the student presses "Check my events" and approves the
+  hold or the message there. The app never sends an email: it prepares a draft and the student sends it.`;
+
 function doGet() {
   return HtmlService.createTemplateFromFile('Index')
     .evaluate()
     .setTitle('Lanyard')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+/** Answers one chat message. The lock keeps one student from asking twice at once. */
+function sendMessage(input) {
+  const lock = LockService.getUserLock();
+  if (!lock.tryLock(1000)) return stopped_('I’m still working on your last request. Give me a moment.');
+  try {
+    return chat_(input, getProfile, studentKey_());
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Google's temporary code for this student. It holds no email and changes every 30 days. */
+function studentKey_() {
+  return Session.getTemporaryActiveUserKey() || 'unknown';
 }
 
 /** Who is signed in and what already exists for them. */
@@ -123,14 +152,6 @@ function geminiTestRequest_() {
 function chosenPath_(body) {
   const { path } = toolCall_(body, 'choose_path') || {};
   return ['skip', 'ask', 'save', 'write', 'alternative'].includes(path) ? path : '';
-}
-
-/** The arguments Gemini passed to one named tool, or null. */
-function toolCall_(body, name) {
-  const candidate = (body.candidates || [])[0] || {};
-  const parts = (candidate.content || {}).parts || [];
-  const call = parts.map((part) => part.functionCall).find((found) => found && found.name === name);
-  return (call && call.args) || null;
 }
 
 /** Link to the student's sheet, or '' when there is none or it was binned. */

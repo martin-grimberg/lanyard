@@ -8,9 +8,6 @@
  */
 
 const CALENDARS_KEY = 'CALENDARS';
-const TIME_ZONE = 'Asia/Jerusalem';
-const DEFAULT_HOURS = 2;
-const HOUR_MS = 60 * 60 * 1000;
 
 /** The student's calendars. The ticked ones count for clashes. Names are shown on the page and go nowhere else. */
 function getCalendars() {
@@ -110,27 +107,6 @@ function checkTime_(slot, calendars, busy = busyTimes_) {
     status: clash ? 'clash' : 'free',
     note: (clash ? 'You already have something then' : 'You’re free then') + (doubt ? ' (' + doubt + ')' : '') + '.',
   };
-}
-
-/** The time an event takes, as "2027-01-14T18:00" local times. No start time, or several days, gives no exact time. */
-function slot_(event) {
-  const lastDay = event.endDate || event.startDate;
-  if (!event.startTime || lastDay !== event.startDate) return { start: '', end: '', firstDay: event.startDate, lastDay };
-  const start = event.startDate + 'T' + event.startTime;
-  let end = event.endTime ? event.startDate + 'T' + event.endTime : local_(instant_(start) + DEFAULT_HOURS * HOUR_MS);
-  if (end <= start) end = local_(instant_(end) + 24 * HOUR_MS); // It ends after midnight.
-  return {
-    start, end, firstDay: event.startDate, lastDay, guessedEnd: !event.endTime,
-    timeDoubt: ['start_date', 'start_time', 'end_time'].some((name) => event.unconfirmed.includes(name)),
-  };
-}
-
-function instant_(text) {
-  return Utilities.parseDate(text.replace('T', ' '), TIME_ZONE, 'yyyy-MM-dd HH:mm').getTime();
-}
-
-function local_(time) {
-  return Utilities.formatDate(new Date(time), TIME_ZONE, 'yyyy-MM-dd HH:mm').replace(' ', 'T');
 }
 
 function addDays_(date, days) {
