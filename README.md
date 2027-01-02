@@ -6,7 +6,7 @@ For each event, Lanyard picks one of five paths: skip it, ask the student a ques
 
 ## Status
 
-Phases 1 to 5 are built and tested live. Sign-in, permissions, timers and Gemini work with real Google accounts, and students can browse real events, save a profile and chat in English or Hebrew. The agent checks each event, then skips it, asks a question or proposes a calendar hold that is added only after approval. It also prepares messages to organizers, as Gmail drafts or text to copy, and offers alternatives for events that clash. A daily check runs with the page closed, confirmation emails are matched to saved events, and a weekly search adds new ones.
+Phases 1 to 5 are built and tested live. Sign-in, permissions, timers and Gemini work with real Google accounts, and students can browse real events, save a profile and chat in English or Hebrew. The agent checks each event, then skips it, asks a question or proposes a calendar hold that is added only after approval. It also prepares messages to organizers, as Gmail drafts or text to copy, and offers alternatives for events that clash. A daily check runs with the page closed, confirmation emails are matched to saved events, and a weekly search adds new ones. The guest demo needs no sign-in: visitors fill in a profile, see the events that fit and chat about them.
 
 - [PRD.md](PRD.md): what it does, how it decides and the build plan
 - [PROCESS.md](PROCESS.md): plan, decisions, mistakes and tests, updated during the build

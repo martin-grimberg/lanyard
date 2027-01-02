@@ -128,4 +128,6 @@ Run by the owner on January 2 in a private window, with the real Gemini.
 | "Which is the best event for networking?" | Passed on the fifth version, after fixes to prices and to events that don't fit |
 | "Tell me about Research Day", outside the chosen areas | Passed: it says to skip it and why |
 | Two windows asking at once | Not run live. Covered by an automatic test |
-| The student app after the move | Not run yet |
+| Full version: chat question | Passed, January 2. It also said "thousands attending", which isn't in the event sheet. Known limit, to look at in the tests of January 11 to 13 |
+| Full version: "Check my events" | Passed, January 2: 4 events checked. The 08:17 daily check had also run |
+| Full version: calendar note after "Confirmed" | Not seen live yet. Covered by automatic tests |
