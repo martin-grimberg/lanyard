@@ -159,7 +159,7 @@ test('the chat gets the cheapest price, and the full list only when the student 
     assert.strictEqual(event(passes, text).price, 'free. All prices: Exhibition pass free, student pass ₪1,200 (confirmed)');
   }
   assert.strictEqual(event({ price_text: 'Free', price_ils: '0', unconfirmed: 'price_ils' }).price, 'free (not confirmed)');
-  assert.deepStrictEqual([event({ price_ils: '290' }).price, event({ price_ils: '290' }).price_check], ['₪290 (confirmed)', 'over budget']);
+  assert.deepStrictEqual([event({ price_ils: '290' }, 'Is the test good?').price, event({ price_ils: '290' }, 'Is the test good?').price_check], ['₪290 (confirmed)', 'over budget']);
   assert.strictEqual(event({ price_text: '', price_ils: '' }).price, 'unknown');
 });
 
@@ -170,4 +170,19 @@ test('a price that isn’t confirmed is always said to be so', () => {
   assert.strictEqual(answer('It is free, but that isn’t confirmed.', 'price_ils'), 'It is free, but that isn’t confirmed.');
   assert.strictEqual(answer('It is free.', ''), 'It is free.');
   assert.strictEqual(answer('It is close to you.', 'price_ils'), 'It is close to you.');
+});
+
+test('events that don’t fit are only a name and a reason, unless the student asks about one', () => {
+  const { send, world } = chat({ csv: sheet(row({ title: 'Agent night' }), row({ id: 'far', title: 'Cybertech Haifa', online: 'no', area: 'Haifa' })) });
+  const lists = (text, history) => { send(text, history); const [, others, events] = /NOT_FITTING: (.*)\nEVENTS: (.*)/.exec(world.requests.at(-1).body.contents.at(-1).parts[0].text);
+    return [JSON.parse(others), JSON.parse(events)]; };
+  const [others, events] = lists('Which is the best event for networking?');
+  assert.deepStrictEqual(events.map((event) => event.title), ['Agent night']);
+  assert.deepStrictEqual(Object.keys(others[0]), ['id', 'title', 'why']);
+  assert.match(others[0].why, /didn’t pick that area/);
+  const [none, both] = lists('How much does cybertech cost?');
+  assert.strictEqual(none.length, 0);
+  assert.match(both.find((event) => event.id === 'far').does_not_fit, /didn’t pick that area/);
+  assert.strictEqual(both.find((event) => event.id === 'e1').does_not_fit, undefined);
+  assert.strictEqual(lists('And when is it?', [{ from: 'student', text: 'Tell me about Cybertech' }])[0].length, 0);
 });

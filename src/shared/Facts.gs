@@ -25,6 +25,24 @@ function factSkip_(event, profile) {
   return '';
 }
 
+/** Why an event doesn't fit a profile, or '' when nothing confirmed speaks against it. */
+function misfit_(event, profile) {
+  return factSkip_(event, profile) || accessSkip_(event, profile);
+}
+
+/** Online access and language, also only when confirmed. The agent weighs these itself. The guest demo and the chat use them as they are. */
+function accessSkip_(event, profile) {
+  const sure = (...names) => !names.some((name) => event.unconfirmed.includes(name));
+  if (event.areaId === 'online' && !profile.areas.includes('online') && sure('area', 'online')) {
+    return 'It’s online only, and you didn’t pick online events.';
+  }
+  const spoken = Object.keys(OPTIONS.languages).filter((id) => new RegExp(id, 'i').test(event.language));
+  if (spoken.length && !spoken.some((id) => profile.languages.includes(id)) && sure('language')) {
+    return 'It’s in ' + event.language + ', and you didn’t pick that language.';
+  }
+  return '';
+}
+
 function priceCheck_(event, profile) {
   if (event.priceIls === null) return 'price unknown';
   if (event.priceIls === 0) return event.unconfirmed.includes('price_ils') ? 'free, but not confirmed' : 'free';

@@ -47,24 +47,11 @@ function findEvents(input) {
   const events = [];
   const others = [];
   getEvents().filter((event) => event.fields.some((id) => profile.interests.includes(id))).forEach((event) => {
-    const why = factSkip_(event, profile) || accessSkip_(event, profile);
+    const why = misfit_(event, profile);
     if (why) others.push({ event, why });
     else events.push(event);
   });
   return { profile, events, others };
-}
-
-/** In the full version the agent weighs these. Here code does, and only when the detail is confirmed. */
-function accessSkip_(event, profile) {
-  const sure = (...names) => !names.some((name) => event.unconfirmed.includes(name));
-  if (event.areaId === 'online' && !profile.areas.includes('online') && sure('area', 'online')) {
-    return 'It’s online only, and you didn’t pick online events.';
-  }
-  const spoken = Object.keys(OPTIONS.languages).filter((id) => new RegExp(id, 'i').test(event.language));
-  if (spoken.length && !spoken.some((id) => profile.languages.includes(id)) && sure('language')) {
-    return 'It’s in ' + event.language + ', and you didn’t pick that language.';
-  }
-  return '';
 }
 
 /**

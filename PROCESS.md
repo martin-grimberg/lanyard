@@ -79,6 +79,7 @@ Phase 2 was planned in Claude Code's Plan Mode before any code was written. Clau
 | Asked about Cybertech, the chat named only the ₪1,200 student pass and left out the free exhibition pass. | In the same live test | The price given to Gemini starts with the cheapest ticket, with a test |
 | The chat then said the organizer hadn't confirmed Cybertech's free pass, although the organizer's page lists it. The instructions used that very sentence as an example, and the light model copied it. | In the second live test of the guest demo | The example is gone, and a confirmed price now says so next to the value, with a test |
 | With both fixes live, the chat still preferred another event "for your budget" because of a ₪1,200 pass, and called a price free without saying it wasn't confirmed. Better wording wasn't enough. | In the third live test of the guest demo | Gemini gets only the cheapest price and a budget check done by code, unless the student asks about prices. Code adds the "not confirmed" line itself, with tests |
+| The chat suggested an event in Haifa that the page had already ruled out by area, and gave a strange reason for another. | In the fourth live test of the guest demo | The chat and the page now use the same check. An event that doesn't fit reaches Gemini only as a name and a reason, unless the student asks about it, with a test |
 
 ## Agent runs
 
