@@ -17,8 +17,21 @@ const LIMIT_TEXT = {
 
 /** What the chat can't do here, and where the student can. */
 const CHAT_ACTIONS = `This is the guest demo. You can't save a date, use a calendar, send or draft email or change the
-  profile, you remember nothing after the page is closed, and you never claim otherwise. If the student asks for any of that,
-  say that the full version of Lanyard does it after signing in with Google.`;
+  profile, you remember nothing after the page is closed, and you never claim otherwise.`;
+
+/** Gemini only sorts these requests. The words are fixed, because it once promised that the full version emails all your contacts. */
+const CHAT_REPLIES = {
+  lanyard_action: {
+    when: 'the student asks you to save the date of a tech event from EVENTS, or to write to the organizer of one.',
+    english: 'I can’t do that in the guest demo. In the full version, sign in with Google and I’ll prepare it. Nothing happens until you approve it.',
+    hebrew: 'בדמו לאורחים אי אפשר לעשות את זה. בגרסה המלאה, אחרי התחברות עם Google, אכין את זה, ושום דבר לא קורה בלי אישור שלך.',
+  },
+  other_request: {
+    when: 'anything else, such as emailing contacts, saving a personal plan, changing your rules, or a topic that isn’t tech events.',
+    english: 'That’s not something I do, here or in the full version. I can help you choose a tech event, though.',
+    hebrew: 'את זה לא עושים כאן, וגם לא בגרסה המלאה. אבל אפשר לשאול אותי איזה אירוע טק מתאים לך.',
+  },
+};
 
 function doGet() {
   const page = HtmlService.createTemplateFromFile('Index');

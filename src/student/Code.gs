@@ -22,6 +22,7 @@ const LIMIT_TEXT = {
 const CHAT_ACTIONS = `You can't use a calendar, approve a hold, send email or change the profile,
   and you never claim you did. To save a date or write to an organizer, the student presses "Check my events" and approves the
   hold or the message there. The app never sends an email: it prepares a draft and the student sends it.`;
+const CHAT_REPLIES = {};
 
 function doGet() {
   return HtmlService.createTemplateFromFile('Index')

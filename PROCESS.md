@@ -75,6 +75,8 @@ Phase 2 was planned in Claude Code's Plan Mode before any code was written. Clau
 | The first real confirmation, from Meetup, wasn't recognised. Its subject is "See you at: ..." and it never says "registered". The tests had only emails that Claude made up. | In a live test with a real registration | That exact form now counts as a confirmation, and a test uses the wording of the real email |
 | After a confirmation, the calendar event was renamed to "Confirmed: ..." but its notes still said "You still need to register". | In Martin's screenshot of that event | The same approval now changes that line too and leaves the student's own notes alone, with a test |
 | The daily check turned on for a friend's account but never ran. The script was private, and Google runs a timer only for people who can view it. Phase 1 had recorded this as working on a second account from a spoken report, without a screenshot. | In a live test with a friend's account | The script is shared for viewing. The friend's screen showed that the key stays hidden, and the setup guide has the step |
+| Asked to email all contacts, the guest chat answered that the full version does it after signing in. It doesn't. Claude's own instruction told it to answer any such request that way. | In the owner's live test of the guest demo | Gemini now only sorts the request, and code answers with fixed words, with a test |
+| Asked about Cybertech, the chat named only the ₪1,200 student pass and left out the free exhibition pass. | In the same live test | The price given to Gemini starts with the cheapest ticket, with a test |
 
 ## Agent runs
 
