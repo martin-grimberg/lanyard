@@ -8,9 +8,9 @@ const EVENTS_CSV = read('test/fixtures/events.csv');
 const HEADER = EVENTS_CSV.split('\n')[0];
 
 const APPS = {
-  student: ['shared/Catalogue.gs', 'student/Code.gs', 'student/Gemini.gs', 'student/Profile.gs', 'student/Chat.gs',
+  student: ['shared/Catalogue.gs', 'shared/Facts.gs', 'shared/Gemini.gs', 'shared/Chat.gs', 'student/Code.gs', 'student/Profile.gs',
     'student/Calendar.gs', 'student/Decisions.gs', 'student/Mail.gs', 'student/Agent.gs', 'student/Daily.gs', 'student/Confirm.gs', 'student/PathTests.gs'],
-  guest: ['shared/Catalogue.gs', 'guest/Code.gs'],
+  guest: ['shared/Catalogue.gs', 'shared/Facts.gs', 'shared/Gemini.gs', 'shared/Chat.gs', 'guest/Code.gs'],
 };
 
 /** Same rules as Utilities.parseCsv: quoted cells may hold commas, quotes and new lines. */

@@ -6,7 +6,7 @@ For each event, Lanyard picks one of five paths: skip it, ask the student a ques
 
 ## Status
 
-Phases 1 to 5 are built and tested live. Sign-in, permissions, timers and Gemini work with real Google accounts, and students can browse real events, save a profile and chat in English or Hebrew. The agent checks each event, then skips it, asks a question or proposes a calendar hold that is added only after approval. It also prepares messages to organizers, as Gmail drafts or text to copy, and offers alternatives for events that clash. A daily check runs with the page closed, confirmation emails are matched to saved events, and a weekly search adds new ones.
+Phases 1 to 5 are built and tested live. Sign-in, permissions, timers and Gemini work with real Google accounts, and students can browse real events, save a profile and chat in English or Hebrew. The agent checks each event, then skips it, asks a question or proposes a calendar hold that is added only after approval. It also prepares messages to organizers, as Gmail drafts or text to copy, and offers alternatives for events that clash. A daily check runs with the page closed, confirmation emails are matched to saved events, and a weekly search adds new ones. The guest demo needs no sign-in: visitors fill in a profile, see the events that fit and chat about them.
 
 - [PRD.md](PRD.md): what it does, how it decides and the build plan
 - [PROCESS.md](PROCESS.md): plan, decisions, mistakes and tests, updated during the build
@@ -15,6 +15,7 @@ Phases 1 to 5 are built and tested live. Sign-in, permissions, timers and Gemini
 - [docs/phase-3-plan.md](docs/phase-3-plan.md): the plan for the first agent and Calendar, and its live results
 - [docs/phase-4-plan.md](docs/phase-4-plan.md): the plan for messages and alternatives, the 10 test cases and the live results
 - [docs/phase-5-plan.md](docs/phase-5-plan.md): the plan for confirmation emails, the daily check and the weekly search
+- [docs/guest-chat-plan.md](docs/guest-chat-plan.md): the plan for the guest demo, with its own profile and live chat
 - [docs/weekly-search.md](docs/weekly-search.md): the instructions of the weekly search
 - [.claude/skills/evaluate-event/SKILL.md](.claude/skills/evaluate-event/SKILL.md): how the agent judges an event
 - [.claude/skills/verify-event/SKILL.md](.claude/skills/verify-event/SKILL.md): how a new event is confirmed before it enters the list

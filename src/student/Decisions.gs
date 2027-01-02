@@ -20,6 +20,8 @@ const DAILY = 'none (daily check)';
 const REOPENED = 'Unchecked again';
 const SAVED = 'Saved in Calendar';
 const CONFIRMED = 'Confirmed';
+const NOT_REGISTERED = 'You still need to register on the event page: ';
+const REGISTERED = 'You’re registered. Event page: ';
 const knownTabs = {}; // Tabs seen in this run, so each new row doesn't ask again.
 
 /** What each result means on the page. */
@@ -153,7 +155,7 @@ function proposeRename(input) {
     const title = holdTitle_(event, row);
     if (title === current.details.title) throw new Error('The hold already has that name.');
     closeProposals_(event.id, 'replaced');
-    addProposal_('update', event.id, { ...current.details, change: 'rename', title, hold: current.row.id, was: current.details.title });
+    addProposal_('update', event.id, { ...current.details, change: 'rename', title, description: registerNote_(current.details.description, title), hold: current.row.id, was: current.details.title });
     return getDecisions();
   });
 }
@@ -371,6 +373,11 @@ function holdTitle_(event, row) {
   return (row && row.result === CONFIRMED ? 'Confirmed: ' : 'Hold: ') + event.title;
 }
 
+/** The line about registration follows the name of the hold. Anything else in the notes stays. */
+function registerNote_(notes, title) {
+  return title.startsWith('Confirmed: ') ? String(notes || '').replace(NOT_REGISTERED, REGISTERED) : String(notes || '').replace(REGISTERED, NOT_REGISTERED);
+}
+
 /**
  * A new row for something that changed around a decision, while the decision itself stays the same. It keeps the facts
  * the decision was based on, so a change in the sheet isn't missed because an email arrived first.
@@ -395,7 +402,7 @@ function proposeMove_(event, row) {
   const hold = readHold_(current.row.id);
   if (!hold) return false;
   closeProposals_(event.id, 'replaced');
-  addProposal_('update', event.id, { ...details, title: current.details.title, change: 'move', hold: current.row.id, was: current.details.whenText,
+  addProposal_('update', event.id, { ...details, title: current.details.title, description: registerNote_(details.description, current.details.title), change: 'move', hold: current.row.id, was: current.details.whenText,
     changedByYou: !sameHold_(hold, current.details) });
   return true;
 }
@@ -417,7 +424,7 @@ function holdDetails_(event, check, chosenSlot) {
       : dayText_(slot.start.slice(0, 10)) + ', ' + slot.start.slice(11) + ' to ' + slot.end.slice(11),
     place: event.place === 'Place unknown' ? '' : clean(event.place), url: event.sourceUrl,
     description: [
-      'You still need to register on the event page: ' + event.sourceUrl,
+      NOT_REGISTERED + event.sourceUrl,
       event.deadline && 'Register by: ' + event.deadline + unsure('registration_deadline'),
       'Price: ' + clean(event.price).replace(/^Price unknown$/, 'unknown') + unsure('price_text', 'price_ils'),
       allDay && 'Time not confirmed for one slot, so this is an all-day note.',

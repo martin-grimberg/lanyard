@@ -26,6 +26,9 @@ Updated during the build.
 | Dec 31, 2026 | The daily check uses no Gemini | Dates, prices and matching emails are exact, so code does it, and each student keeps all their daily answers |
 | Dec 31, 2026 | A doubtful confirmation email becomes a question | These emails have no common format, and anyone can send one. A wrong "Confirmed" costs a seat, a question costs one press |
 | Dec 31, 2026 | A moved event only proposes a new time for the hold | The calendar belongs to the student, so every change needs its own approval |
+| Jan 2, 2027 | Guests fill in their own profile instead of choosing a fictional student. Calendar, email and memory stay in the full version | The owner wants the demo to show what fits the person trying it. The PRD's demo sheet would have held simulated bookings |
+| Jan 2, 2027 | Guests get 120 of the 500 daily Gemini requests, and signed-in students 330 | Guests can't be told apart without sign-in, so only a shared limit really holds |
+| Jan 2, 2027 | The chat, the limits and the profile form moved to files that both apps share | Two copies would drift apart |
 
 ### Plan Mode
 
@@ -70,6 +73,13 @@ Phase 2 was planned in Claude Code's Plan Mode before any code was written. Clau
 | In the first weekly search, a page for a talk on January 14 said "Event Ended", and some pages came back as copies that were weeks old. The new skill had no rule for either. | During the first run | The skill now says to use the copy's date, and to report a page that contradicts itself instead of guessing |
 | An event moved and then moved back. The page still showed the first report, and an unanswered offer to move the hold stayed open. | In Martin's screenshot of the first 08:00 check with real changes | Each new change replaces the older report and closes the older offer, with a test |
 | The first real confirmation, from Meetup, wasn't recognised. Its subject is "See you at: ..." and it never says "registered". The tests had only emails that Claude made up. | In a live test with a real registration | That exact form now counts as a confirmation, and a test uses the wording of the real email |
+| After a confirmation, the calendar event was renamed to "Confirmed: ..." but its notes still said "You still need to register". | In Martin's screenshot of that event | The same approval now changes that line too and leaves the student's own notes alone, with a test |
+| The daily check turned on for a friend's account but never ran. The script was private, and Google runs a timer only for people who can view it. Phase 1 had recorded this as working on a second account from a spoken report, without a screenshot. | In a live test with a friend's account | The script is shared for viewing. The friend's screen showed that the key stays hidden, and the setup guide has the step |
+| Asked to email all contacts, the guest chat answered that the full version does it after signing in. It doesn't. Claude's own instruction told it to answer any such request that way. | In the owner's live test of the guest demo | Gemini now only sorts the request, and code answers with fixed words, with a test |
+| Asked about Cybertech, the chat named only the ₪1,200 student pass and left out the free exhibition pass. | In the same live test | The price given to Gemini starts with the cheapest ticket, with a test |
+| The chat then said the organizer hadn't confirmed Cybertech's free pass, although the organizer's page lists it. The instructions used that very sentence as an example, and the light model copied it. | In the second live test of the guest demo | The example is gone, and a confirmed price now says so next to the value, with a test |
+| With both fixes live, the chat still preferred another event "for your budget" because of a ₪1,200 pass, and called a price free without saying it wasn't confirmed. Better wording wasn't enough. | In the third live test of the guest demo | Gemini gets only the cheapest price and a budget check done by code, unless the student asks about prices. Code adds the "not confirmed" line itself, with tests |
+| The chat suggested an event in Haifa that the page had already ruled out by area, and gave a strange reason for another. | In the fourth live test of the guest demo | The chat and the page now use the same check. An event that doesn't fit reaches Gemini only as a name and a reason, unless the student asks about it, with a test |
 
 ## Agent runs
 

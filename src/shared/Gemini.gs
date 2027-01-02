@@ -1,8 +1,10 @@
 /**
- * Lanyard, student app: calls to Gemini and the limits on them.
+ * Lanyard, shared by the student app and the guest demo: calls to Gemini and the limits on them.
  *
- * All students share one Gemini quota. Every attempt books a place here before
- * it is sent, and the counts live in one script property that all students share.
+ * Everyone who uses one app shares its part of the Gemini quota. Every attempt
+ * books a place here before it is sent, and the counts live in one script
+ * property. Each app sets its own DEFAULT_LIMITS, BACKUP_LIMITS and LIMIT_TEXT
+ * in Code.gs. Google adds both apps together: 15 requests a minute, 500 a day.
  */
 
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
@@ -11,22 +13,19 @@ const RETRY_WAIT_MS = 2000;
 const MINUTE_MS = 60 * 1000;
 const USE_KEY = 'GEMINI_USE';
 
-/** Script properties with these names replace the defaults, without a new deployment. */
-const DEFAULT_LIMITS = { GEMINI_DAILY_PER_STUDENT: 20, GEMINI_DAILY_TOTAL: 450, GEMINI_PER_MINUTE: 12 };
-const MESSAGES_PER_DAY = 30; // Project rule. The setting above can't go past it.
-const BACKUP_LIMITS = { day: 15, minute: 4 };
+const MESSAGES_PER_DAY = 30; // Project rule. GEMINI_DAILY_PER_STUDENT can't go past it.
 
 /**
  * Sends one request, with up to 2 retries when Gemini is overloaded, the last
  * one on the backup model. Errors carry a `state` the page can act on:
- * "busy" (with `wait` in seconds), "student" or "everyone".
+ * "busy" (with `wait` in seconds), "student" or "everyone". `person` is who asks.
  */
-function askGemini_(request) {
+function askGemini_(request, person = studentKey_()) {
   const settings = PropertiesService.getScriptProperties();
   const key = settings.getProperty('GEMINI_API_KEY');
   if (!key) throw new Error('GEMINI_API_KEY is not set in Script properties yet.');
   const main = settings.getProperty('GEMINI_MODEL') || DEFAULT_MODEL;
-  const student = studentKey_();
+  const student = shortCode_(person);
   const tries = [{ model: main, use: 'main' }, { model: main, use: 'main' }, { model: BACKUP_MODEL, use: 'backup' }];
 
   for (let i = 0; i < tries.length; i++) {
@@ -67,7 +66,7 @@ function book_(student, use) {
     const daily = limit_('GEMINI_DAILY_PER_STUDENT');
     const mine = state.students[student] || { answers: 0, tries: 0 };
     if (mine.answers >= daily) {
-      throw stop_('student', 'That’s your ' + daily + ' Gemini answers for today. They come back at ' + resetTime_() + '.');
+      throw stop_('student', LIMIT_TEXT.person(daily, resetTime_()));
     }
     if (mine.tries >= daily * 2) {
       throw stop_('student', 'Gemini failed too many times today, so I’m stopping here. Try again after ' + resetTime_() + '.');
@@ -125,9 +124,8 @@ function limit_(name) {
   return name === 'GEMINI_DAILY_PER_STUDENT' ? Math.min(value, MESSAGES_PER_DAY) : value;
 }
 
-/** A short code for this student. It holds no email and Google changes it every 30 days. */
-function studentKey_() {
-  const key = Session.getTemporaryActiveUserKey() || 'unknown';
+/** What the counts keep instead of the person's own key. */
+function shortCode_(key) {
   return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, key)).slice(0, 12);
 }
 
@@ -154,8 +152,7 @@ function busy_(seconds) {
 }
 
 function everyone_() {
-  return stop_('everyone', 'The whole class has used up today’s Gemini answers. They come back around ' + resetTime_() +
-    '. Events and your profile still work.');
+  return stop_('everyone', LIMIT_TEXT.everyone(resetTime_()));
 }
 
 function stop_(state, message, wait) {
@@ -163,4 +160,12 @@ function stop_(state, message, wait) {
   error.state = state;
   error.wait = wait || 0;
   return error;
+}
+
+/** The arguments Gemini passed to one named tool, or null. */
+function toolCall_(body, name) {
+  const candidate = (body.candidates || [])[0] || {};
+  const parts = (candidate.content || {}).parts || [];
+  const call = parts.map((part) => part.functionCall).find((found) => found && found.name === name);
+  return (call && call.args) || null;
 }

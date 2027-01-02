@@ -1,0 +1,144 @@
+<style>
+  #chat { padding: 0; overflow: hidden; }
+  .chat-title { background: var(--ink); color: #FFF; padding: 16px 20px; display: flex; align-items: center; gap: 12px; }
+  .chat-title h2 { margin: 0; }
+  .chat-title svg { color: #F2B04E; }
+  #messages { padding: 20px; display: flex; flex-direction: column; gap: 14px; min-height: 320px; max-height: 70vh; overflow-y: auto; }
+  .message { max-width: 92%; border: 2px solid var(--ink); padding: 10px 14px; white-space: pre-line; overflow-wrap: anywhere; }
+  .message.lanyard { align-self: flex-start; border-radius: 4px 18px 18px 18px; background: var(--paper); }
+  .message.student { align-self: flex-end; border-radius: 18px 18px 4px 18px; background: #DDE8FD; }
+  .about { align-self: stretch; }
+  .chat-status { padding: 0 20px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  #suggestions { padding: 0 20px 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+  #suggestions button { background: var(--peach); color: var(--ink); border-width: 2px; font: 500 15px Heebo, sans-serif; text-align: start; }
+  #ask-form { border-top: 2px solid #E3E0D8; background: #FAF9F6; padding: 14px 16px; display: grid; gap: 10px; }
+  .ask-line { display: flex; gap: 10px; }
+  #ask { flex: 1; min-width: 0; min-height: 46px; border: 2.5px solid var(--ink); border-radius: 999px; padding: 0 18px;
+    font: 400 16px Heebo, sans-serif; color: var(--ink); background: #FFF; }
+  #send { width: 48px; padding: 0; display: grid; place-items: center; flex: none; }
+  .small { font-size: 14px; color: var(--soft); }
+  .hidden-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>
+<template id="chat-parts">
+  <div class="chat-title"><span id="chat-icon"></span><h2 id="chat-title">Chat with Lanyard</h2></div>
+  <div id="messages" role="log" aria-label="Messages" tabindex="0"></div>
+  <div class="chat-status"><p id="chat-status" role="status"></p><button id="again" class="quiet" type="button" hidden>Try again</button></div>
+  <div id="suggestions"></div>
+  <form id="ask-form">
+    <label for="ask" class="hidden-label">Your question</label>
+    <div class="ask-line">
+      <input id="ask" dir="auto" maxlength="500" placeholder="Ask in English or Hebrew" autocomplete="off" aria-describedby="ask-note">
+      <button id="send" type="submit" aria-label="Send"></button>
+    </div>
+    <p id="ask-note" class="small">Your question goes to Google’s Gemini, which may use it to improve its products. Don’t write names or private details.</p>
+  </form>
+</template>
+<script>
+  // The chat, in both apps. The page needs an empty element with the id "chat".
+  const SUGGESTIONS = ['Which events suit a beginner?', 'מה יש החודש בחינם?'];
+  const MAX_WAITS = 3;
+  const HELLO = 'Hi. Ask me about the events here, in English or Hebrew. If I don’t know, I’ll say so.';
+  const chat = { history: [], waits: 0, pending: '', timer: 0, turn: 0, more: () => ({}) };
+
+  /** Keeps each event name together, so a Hebrew name inside an English sentence (or the reverse) stays readable. */
+  function nameParts(text, titles) {
+    const title = titles.find((name) => text.includes(name));
+    if (!title) return text ? [text] : [];
+    const at = text.indexOf(title);
+    const rest = titles.filter((name) => name !== title);
+    return [...nameParts(text.slice(0, at), rest), make('bdi', '', title), ...nameParts(text.slice(at + title.length), titles)];
+  }
+
+  function addMessage(from, text, events) {
+    const message = make('div', 'message ' + from);
+    const words = make('div');
+    words.append(...nameParts(text, (events || []).map((item) => item.title)));
+    words.dir = 'auto'; // Set on the text alone: an English label inside it would turn Hebrew left to right.
+    message.append(make('span', 'hidden-label', from === 'student' ? 'You: ' : 'Lanyard: '), words);
+    $('messages').append(message);
+    (events || []).forEach((item) => {
+      const card = badge(item);
+      card.classList.add('about');
+      $('messages').append(card);
+    });
+    message.scrollIntoView({ block: 'nearest' });
+  }
+
+  function chatBusy(busy) {
+    $('send').disabled = busy;
+    document.querySelectorAll('#suggestions button').forEach((button) => { button.disabled = busy; });
+  }
+
+  function ask(text) {
+    if (!text || $('send').disabled) return;
+    chat.pending = text;
+    chat.waits = 0;
+    $('ask').value = '';
+    $('suggestions').hidden = true;
+    addMessage('student', text);
+    sendPending();
+  }
+
+  async function sendPending() {
+    const turn = chat.turn;
+    chatBusy(true);
+    $('again').hidden = true;
+    say($('chat-status'), 'Thinking…');
+    let answer;
+    try {
+      answer = await server('sendMessage', { ...chat.more(), text: chat.pending, history: chat.history });
+    } catch (error) {
+      answer = { state: 'stopped', message: 'I couldn’t reach the server. Check your connection and try again.' };
+    }
+    if (turn !== chat.turn) return; // The conversation was cleared while this was on its way.
+    if (answer.state === 'busy' && chat.waits < MAX_WAITS) {
+      // Keep the message and try again, a little apart from everyone else who is waiting.
+      chat.waits += 1;
+      const wait = Math.ceil(answer.wait + Math.random() * 5);
+      say($('chat-status'), 'Lots of people are asking. Your turn in about ' + wait + ' seconds. I’ve kept your question.');
+      chat.timer = setTimeout(sendPending, wait * 1000);
+      return;
+    }
+    chatBusy(false);
+    if (answer.state !== 'answered') {
+      say($('chat-status'), answer.message, 'bad');
+      $('again').hidden = false;
+      return;
+    }
+    say($('chat-status'), answer.left !== null && answer.left <= 5 ? 'Answers left: ' + answer.left + '.' : '');
+    addMessage('lanyard', answer.reply, answer.events);
+    chat.history = [...chat.history, { from: 'student', text: chat.pending },
+      { from: 'lanyard', text: answer.reply, ids: answer.events.map((item) => item.id) }].slice(-6);
+  }
+
+  /** Forgets the conversation. An answer that is still on its way is dropped. */
+  function clearChat() {
+    clearTimeout(chat.timer);
+    Object.assign(chat, { history: [], waits: 0, pending: '', turn: chat.turn + 1 });
+    $('messages').replaceChildren();
+    $('again').hidden = true;
+    $('suggestions').hidden = false;
+    say($('chat-status'), '');
+    chatBusy(false);
+    addMessage('lanyard', HELLO);
+  }
+
+  /** Puts the chat on the page. `more` gives what the server needs with each question, besides the text. */
+  function startChat(more) {
+    if (more) chat.more = more;
+    $('chat').append($('chat-parts').content.cloneNode(true));
+    $('ask-form').onsubmit = (event) => { event.preventDefault(); ask($('ask').value.trim()); };
+    $('again').onclick = () => { chat.waits = 0; sendPending(); };
+    $('send').append(icon('paper-plane-right', 20));
+    $('chat-icon').append(icon('chat-circle-dots', 28));
+    $('chat-icon').style.display = 'flex';
+    SUGGESTIONS.forEach((text) => {
+      const button = make('button', '', text);
+      button.type = 'button';
+      button.dir = 'auto';
+      button.onclick = () => ask(text);
+      $('suggestions').append(button);
+    });
+    clearChat();
+  }
+</script>

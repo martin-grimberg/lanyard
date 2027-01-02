@@ -196,8 +196,8 @@ test('Undo leaves an event alone if Lanyard did not make it', () => {
 });
 
 test('only Decisions.gs can create or delete a hold or a draft, and public functions end without "_"', () => {
-  const source = (name) => readFileSync('src/student/' + name + '.gs', 'utf8');
-  for (const name of ['Agent', 'Chat', 'Code', 'Profile', 'Gemini', 'PathTests']) {
+  const source = (name) => readFileSync('src/' + name + '.gs', 'utf8');
+  for (const name of ['student/Agent', 'student/Code', 'student/Profile', 'student/PathTests', 'shared/Chat', 'shared/Gemini', 'shared/Facts']) {
     assert.ok(!/insertHold_|removeHold_|createDraft_|removeDraft_|Calendar\.Events|Drafts\./.test(source(name)), name);
   }
 });

@@ -44,29 +44,6 @@ function saveProfile(input) {
   }
 }
 
-/** Returns a clean profile, or throws a message the student can act on. */
-function checkProfile_(input) {
-  const wrong = (message) => stop_('profile', message);
-  const one = (name, options, message) => {
-    const value = String((input || {})[name]);
-    if (!Object.keys(options).includes(value)) throw wrong(message);
-    return value;
-  };
-  const some = (name, options, message) => {
-    const values = (input || {})[name];
-    const known = Object.keys(options);
-    if (!Array.isArray(values) || !values.length || values.some((id) => !known.includes(id))) throw wrong(message);
-    return known.filter((id) => values.includes(id));
-  };
-  return {
-    interests: some('interests', OPTIONS.fields, 'Pick at least one interest.'),
-    level: one('level', OPTIONS.levels, 'Pick your level.'),
-    budget: one('budget', OPTIONS.budgets, 'Pick a budget. “Not sure” is fine.'),
-    areas: some('areas', OPTIONS.areas, 'Pick at least one area.'),
-    languages: some('languages', OPTIONS.languages, 'Pick at least one language.'),
-  };
-}
-
 function sheetId_() {
   return PropertiesService.getUserProperties().getProperty(SHEET_ID_KEY);
 }

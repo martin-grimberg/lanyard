@@ -29,13 +29,20 @@ test('a real confirmation sets the stamp, and the calendar keeps its hold until 
   assert.match(world.queries[0], /"Security" "Cloud" "Night" \{registered/);
   const [rename] = app.proposeRename({ eventId: 'e1' }).proposals;
   assert.deepStrictEqual([rename.kind, rename.title, rename.was], ['rename', 'Confirmed: Cloud Security Night', 'Hold: Cloud Security Night']);
+  Object.values(world.holds)[0].description = 'My own note\n' + Object.values(world.holds)[0].description;
   view = app.approveChange({ id: rename.id, code: rename.code });
-  assert.strictEqual(Object.values(world.holds)[0].summary, 'Confirmed: Cloud Security Night');
+  const [hold] = Object.values(world.holds);
+  assert.strictEqual(hold.summary, 'Confirmed: Cloud Security Night');
+  assert.match(rename.description, /^You’re registered\. Event page: https/);
+  assert.match(hold.description, /^My own note\nYou’re registered\. Event page: https/); // What the student wrote stays.
   assert.deepStrictEqual([view.events.e1.state, view.events.e1.rename], ['confirmed', false]);
   view = app.undoConfirm({ eventId: 'e1' });
   assert.deepStrictEqual([view.events.e1.state, view.events.e1.rename], ['saved', true]);
   assert.strictEqual(check(GOOD).events.e1.state, 'saved'); // The same email isn't read twice.
   assert.strictEqual(world.opened, 1);
+  const [undo] = app.proposeRename({ eventId: 'e1' }).proposals;
+  app.approveChange({ id: undo.id, code: undo.code });
+  assert.match(Object.values(world.holds)[0].description, /You still need to register on the event page: https/);
 });
 
 test('an unknown sender, a failed check or a different date is a question, whatever the text says', () => {

@@ -4,38 +4,6 @@
 <base target="_top">
 <?!= include_('Style') ?>
 <style>
-  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-  legend { padding: 0; font: 700 17px/1.3 Rubik, sans-serif; margin-bottom: 8px; }
-  #profile form { display: grid; gap: 22px; margin-top: 16px; }
-  .group { margin: 10px 0 6px; font-size: 15px; color: var(--soft); }
-  .choices { display: flex; flex-wrap: wrap; gap: 8px; }
-  .choice { position: relative; }
-  .choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .choice span { min-height: 44px; padding: 6px 16px; border: 2.5px solid var(--ink); border-radius: 22px; background: #FFF;
-    display: inline-flex; align-items: center; font: 600 15px/1.3 Rubik, sans-serif; }
-  .choice input:checked + span { background: var(--ink); color: #FFF; }
-  .choice input:checked + span::before { content: "✓"; margin-inline-end: 8px; }
-  .choice input:focus-visible + span { outline: 3px solid #2563EB; outline-offset: 3px; }
-  .save { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
-  #chat { padding: 0; overflow: hidden; }
-  .chat-title { background: var(--ink); color: #FFF; padding: 16px 20px; display: flex; align-items: center; gap: 12px; }
-  .chat-title h2 { margin: 0; }
-  .chat-title svg { color: #F2B04E; }
-  #messages { padding: 20px; display: flex; flex-direction: column; gap: 14px; min-height: 320px; max-height: 70vh; overflow-y: auto; }
-  .message { max-width: 92%; border: 2px solid var(--ink); padding: 10px 14px; white-space: pre-line; overflow-wrap: anywhere; }
-  .message.lanyard { align-self: flex-start; border-radius: 4px 18px 18px 18px; background: var(--paper); }
-  .message.student { align-self: flex-end; border-radius: 18px 18px 4px 18px; background: #DDE8FD; }
-  .about { align-self: stretch; }
-  .chat-status { padding: 0 20px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-  #suggestions { padding: 0 20px 16px; display: flex; flex-wrap: wrap; gap: 8px; }
-  #suggestions button { background: var(--peach); color: var(--ink); border-width: 2px; font: 500 15px Heebo, sans-serif; text-align: start; }
-  #ask-form { border-top: 2px solid #E3E0D8; background: #FAF9F6; padding: 14px 16px; display: grid; gap: 10px; }
-  .ask-line { display: flex; gap: 10px; }
-  #ask { flex: 1; min-width: 0; min-height: 46px; border: 2.5px solid var(--ink); border-radius: 999px; padding: 0 18px;
-    font: 400 16px Heebo, sans-serif; color: var(--ink); background: #FFF; }
-  #send { width: 48px; padding: 0; display: grid; place-items: center; flex: none; }
-  .small { font-size: 14px; color: var(--soft); }
-  .hidden-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   summary { min-height: 44px; display: flex; align-items: center; font: 800 21px/1.25 Rubik, sans-serif; cursor: pointer; }
   summary::before { content: "+"; width: 28px; }
   details[open] > summary::before { content: "–"; }
@@ -127,26 +95,15 @@
         </div><button class="quiet" id="disconnect" type="button">Disconnect</button></div>
       </details>
     </main>
-    <aside id="chat" class="box" tabindex="-1" aria-labelledby="chat-title">
-      <div class="chat-title"><span id="chat-icon"></span><h2 id="chat-title">Chat with Lanyard</h2></div>
-      <div id="messages" role="log" aria-label="Messages" tabindex="0"></div>
-      <div class="chat-status"><p id="chat-status" role="status"></p><button id="again" class="quiet" type="button" hidden>Try again</button></div>
-      <div id="suggestions"></div>
-      <form id="ask-form">
-        <label for="ask" class="hidden-label">Your question</label>
-        <div class="ask-line">
-          <input id="ask" dir="auto" maxlength="500" placeholder="Ask in English or Hebrew" autocomplete="off" aria-describedby="ask-note">
-          <button id="send" type="submit" aria-label="Send"></button>
-        </div>
-        <p id="ask-note" class="small">Your question goes to Google’s Gemini, which may use it to improve its products. Don’t write names or private details.</p>
-      </form>
-    </aside>
+    <aside id="chat" class="box" tabindex="-1" aria-labelledby="chat-title"></aside>
   </div>
 </div>
 <script>
   const OPTIONS = <?!= JSON.stringify(OPTIONS) ?>;
 </script>
 <?!= include_('Badges') ?>
+<?!= include_('ProfileForm') ?>
+<?!= include_('ChatBox') ?>
 <script>
   const CHECKS = [
     ['checkCalendar', 'Calendar', 'Counts busy blocks in the next 24 hours, in the calendars you ticked. It reads no titles.'],
@@ -155,23 +112,10 @@
     ['startDailyCheck', 'Daily check', 'Turns on a timer that looks for deadlines, changes and confirmation emails every morning, with this page closed.'],
     ['checkGemini', 'Gemini', 'Asks the model to choose a path for a fictional student.'],
   ];
-  const QUESTIONS = [
-    ['level', 'How much do you know already?', OPTIONS.levels, 'radio'],
-    ['budget', 'What’s the most you’d pay for one event?', OPTIONS.budgets, 'radio'],
-    ['areas', 'Where can you get to?', OPTIONS.areas, 'checkbox'],
-    ['languages', 'Which languages work for you?', OPTIONS.languages, 'checkbox'],
-  ];
-  const SUGGESTIONS = ['Which events suit a beginner?', 'מה יש החודש בחינם?'];
-  const MAX_WAITS = 3;
   const FILTERS = [['all', 'All', 'squares-four'], ['worth', 'Worth your time', 'star'], ['ask', 'Needs an answer', 'chat-circle-dots'],
     ['saved', 'Saved', 'calendar-check'], ['confirmed', 'Confirmed', 'seal-check'], ['skipped', 'Skipped', 'x-circle']];
-  const state = { profile: null, events: null, history: [], waits: 0, pending: '', timer: 0,
+  const state = { profile: null, events: null,
     dailyOn: null, view: { events: {}, proposals: [], history: [], report: { last: '', problems: [], notices: [] } }, email: '', filter: 'all', hold: '', editing: false, done: null, confirm: null, fresh: '', working: false };
-
-  /** Calls the server. Resolves with its answer or rejects with its error. */
-  const server = (name, input) => new Promise((resolve, reject) => {
-    google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[name](input);
-  });
 
   function run(name, button, output, done) {
     const label = button.textContent;
@@ -188,11 +132,6 @@
       .withFailureHandler((error) => finish('Failed. ' + error.message, 'bad'))[name]();
   }
 
-  function say(element, text, className) {
-    element.textContent = text;
-    element.className = className || '';
-  }
-
   // Links to #sections don't work inside the Apps Script frame, so they move focus instead.
   function goTo(id) {
     if (id === 'profile') $('profile').hidden = false;
@@ -205,54 +144,19 @@
 
   // Profile
 
-  function choices(name, options, type) {
-    const box = make('div', 'choices');
-    Object.entries(options).forEach(([id, option]) => {
-      const label = make('label', 'choice');
-      const input = make('input');
-      Object.assign(input, { type, name, value: id });
-      label.append(input, make('span', '', option.label || option));
-      box.append(label);
-    });
-    return box;
-  }
-
-  function question(text, ...content) {
-    const fieldset = make('fieldset');
-    fieldset.append(make('legend', '', text), ...content);
-    $('questions').append(fieldset);
-  }
-
-  question('What are you into? Pick as many as you like.', ...Object.entries(OPTIONS.groups).flatMap(([group, title]) => {
-    const fields = Object.fromEntries(Object.entries(OPTIONS.fields).filter(([, field]) => field.group === group));
-    const box = choices('interests', fields, 'checkbox');
-    box.setAttribute('role', 'group');
-    box.setAttribute('aria-label', title);
-    return [make('p', 'group', title), box];
-  }));
-  QUESTIONS.forEach(([name, text, options, type]) => question(text, choices(name, options, type)));
-
   function showProfile(profile) {
     state.profile = profile;
     $('profile').hidden = Boolean(profile);
-    if (profile) {
-      document.querySelectorAll('#questions input').forEach((input) => {
-        input.checked = [].concat(profile[input.name]).includes(input.value);
-      });
-    }
+    if (profile) fillQuestions(profile);
     render();
   }
 
   $('profile-form').onsubmit = async (event) => {
     event.preventDefault();
-    const picked = (name) => [...document.querySelectorAll('#questions input[name="' + name + '"]:checked')].map((input) => input.value);
     $('save-profile').disabled = true;
     say($('profile-status'), 'Saving…');
     try {
-      const saved = await server('saveProfile', {
-        interests: picked('interests'), areas: picked('areas'), languages: picked('languages'),
-        level: picked('level')[0] || '', budget: picked('budget')[0] || '',
-      });
+      const saved = await server('saveProfile', readQuestions());
       say($('profile-status'), 'Saved.', 'ok');
       showProfile(saved);
       goTo('events');
@@ -262,90 +166,7 @@
     $('save-profile').disabled = false;
   };
 
-  // Chat
-
-  /** Keeps each event name together, so a Hebrew name inside an English sentence (or the reverse) stays readable. */
-  function nameParts(text, titles) {
-    const title = titles.find((name) => text.includes(name));
-    if (!title) return text ? [text] : [];
-    const at = text.indexOf(title);
-    const rest = titles.filter((name) => name !== title);
-    return [...nameParts(text.slice(0, at), rest), make('bdi', '', title), ...nameParts(text.slice(at + title.length), titles)];
-  }
-
-  function addMessage(from, text, events) {
-    const message = make('div', 'message ' + from);
-    const words = make('div');
-    words.append(...nameParts(text, (events || []).map((item) => item.title)));
-    words.dir = 'auto'; // Set on the text alone: an English label inside it would turn Hebrew left to right.
-    message.append(make('span', 'hidden-label', from === 'student' ? 'You: ' : 'Lanyard: '), words);
-    $('messages').append(message);
-    (events || []).forEach((item) => {
-      const card = badge(item);
-      card.classList.add('about');
-      $('messages').append(card);
-    });
-    message.scrollIntoView({ block: 'nearest' });
-  }
-
-  function chatBusy(busy) {
-    $('send').disabled = busy;
-    document.querySelectorAll('#suggestions button').forEach((button) => { button.disabled = busy; });
-  }
-
-  function ask(text) {
-    if (!text || $('send').disabled) return;
-    state.pending = text;
-    state.waits = 0;
-    $('ask').value = '';
-    $('suggestions').hidden = true;
-    addMessage('student', text);
-    sendPending();
-  }
-
-  async function sendPending() {
-    chatBusy(true);
-    $('again').hidden = true;
-    say($('chat-status'), 'Thinking…');
-    let answer;
-    try {
-      answer = await server('sendMessage', { text: state.pending, history: state.history });
-    } catch (error) {
-      answer = { state: 'stopped', message: 'I couldn’t reach the server. Check your connection and try again.' };
-    }
-    if (answer.state === 'busy' && state.waits < MAX_WAITS) {
-      // Keep the message and try again, a little apart from everyone else who is waiting.
-      state.waits += 1;
-      const wait = Math.ceil(answer.wait + Math.random() * 5);
-      say($('chat-status'), 'Lots of people are asking. Your turn in about ' + wait + ' seconds. I’ve kept your question.');
-      state.timer = setTimeout(sendPending, wait * 1000);
-      return;
-    }
-    chatBusy(false);
-    if (answer.state !== 'answered') {
-      say($('chat-status'), answer.message, 'bad');
-      $('again').hidden = false;
-      return;
-    }
-    say($('chat-status'), answer.left !== null && answer.left <= 5 ? 'Answers left today: ' + answer.left + '.' : '');
-    addMessage('lanyard', answer.reply, answer.events);
-    state.history = [...state.history, { from: 'student', text: state.pending }, 
-      { from: 'lanyard', text: answer.reply, ids: answer.events.map((item) => item.id) }].slice(-6);
-  }
-
-  $('ask-form').onsubmit = (event) => { event.preventDefault(); ask($('ask').value.trim()); };
-  $('again').onclick = () => { state.waits = 0; sendPending(); };
-  $('send').append(icon('paper-plane-right', 20));
-  $('chat-icon').append(icon('chat-circle-dots', 28));
-  $('chat-icon').style.display = 'flex';
-  SUGGESTIONS.forEach((text) => {
-    const button = make('button', '', text);
-    button.type = 'button';
-    button.dir = 'auto';
-    button.onclick = () => ask(text);
-    $('suggestions').append(button);
-  });
-  addMessage('lanyard', 'Hi. Ask me about the events here, in English or Hebrew. If I don’t know, I’ll say so.');
+  startChat();
 
   // Decisions and holds. The server checks every step again, so nothing here can approve anything by itself.
 
@@ -558,7 +379,7 @@
       line('Clashes', item.note);
       line('Place', item.place);
       line('Notes', item.description);
-    }
+    } else line('Notes', item.description.split('\n')[0]);
     const content = [...waitingLine(item)];
     if (item.retry) content.push(make('p', 'bad', 'You approved this one, but Calendar didn’t confirm it. You can try again.'));
     if (item.changedByYou) content.push(make('p', '', 'You changed this hold yourself in Google Calendar. This puts my version back, with the new time.'));
@@ -855,8 +676,10 @@
 
   $('refresh').onclick = refresh;
   $('disconnect').onclick = () => run('disconnect', $('disconnect'), $('disconnect-result'), () => {
-    Object.assign(state, { view: { events: {}, proposals: [], history: [], report: { last: '', problems: [], notices: [] } }, done: null, confirm: null });
+    Object.assign(state, { dailyOn: false, view: { events: {}, proposals: [], history: [], report: { last: '', problems: [], notices: [] } }, done: null, confirm: null });
     showProfile(null);
+    $('sheet').textContent = 'Daily check is off.';
+    $('log').replaceChildren();
   });
   start();
 </script>

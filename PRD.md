@@ -125,7 +125,7 @@ The app is one English page designed for browsers first, with four areas.
 
 The first screen offers “Sign in with Google” and “Try the guest demo”. Before sign-in, it explains which permissions the app asks for and why.
 
-- **Profile:** set up interests, level and budget with buttons and ranges. Guests choose a fictional student.
+- **Profile:** set up interests, level and budget with buttons and ranges. Guests fill in the same profile, and it isn’t saved.
 - **Chat:** ask about events, answer the agent’s questions and see what it is doing: thinking, checking the calendar, waiting for approval, done or failed.
 - **Events:** cards grouped as “Worth your time”, “Needs an answer”, “Saved”, “Confirmed” and “Skipped”. Every card uses the same layout: date, place, price, fit, reason and source.
 - **Activity:** pending approvals and the history of decisions.
@@ -168,7 +168,7 @@ One shared catalogue of public events feeds the guest demo and every signed-in s
 
 **Two ways to use it**
 
-- **Guest demo:** opens from a link without signing in and uses fictional students. It is a separate Apps Script project with no access to anyone’s Calendar or Gmail. Guests see events and fictional profiles first. Live guest chat is added before the guidance talk. The agent saves holds and drafts in a demo sheet, and visitors can add an event to their own calendar with a link.
+- **Guest demo:** opens from a link without signing in. It is a separate Apps Script project with no access to anyone’s Calendar or Gmail. Guests fill in a profile, see the real events that fit it and the reason for each one left out, and ask the live chat about them. Holds, drafts and memory belong to the full version.
 - **Google sign-in:** any student opens the same link, signs in and approves access to their own Calendar and Gmail. Nothing is installed. Profile and decisions are saved in a private sheet in their own Google Drive, and only the text described under Data and memory goes to Gemini.
 
 **Event sources**
@@ -214,14 +214,14 @@ Listing sites are used to find an event, and its details are confirmed on the or
 
 ## Data and memory
 
-Events are real everywhere. Signed-in students work with their own Calendar and Gmail, including the owner’s account in the class demo, with the lecturer’s permission. The guest demo, the repository and the submitted documents contain only fictional students and emails.
+Events are real everywhere. Signed-in students work with their own Calendar and Gmail, including the owner’s account in the class demo, with the lecturer’s permission. The guest demo asks for no name and saves nothing. The repository and the submitted documents contain only fictional students and emails.
 
 | Data | Where | Kept for | Who can change it |
 | --- | --- | --- | --- |
 | Event catalogue | Shared sheet, public to read | 30 days after the event | Weekly search and the project owner |
 | Student profile | Private sheet in the student’s own Google Drive | Until deleted | The student |
 | Decisions and feedback | Same sheet | Until deleted | The agent and the student |
-| Demo sessions | Separate demo sheet, under a random code | 7 days | The visitor, with a delete button |
+| Guest profile and chat | The open page only | Until the page is closed or reloaded | The visitor |
 | API key | Apps Script settings | Until replaced | The project owner |
 
 **What the model receives:** the profile without a name, event facts, and calendar times marked only as busy or free. Google uses [free-tier content to improve its products](https://ai.google.dev/gemini-api/docs/pricing), so class names, calendar titles and full emails are not sent.
@@ -246,7 +246,7 @@ The agent decides alone when a choice only affects the app. It needs approval fo
 - **Outside text is data:** event pages and emails can’t give the agent instructions.
 - **Minimum access:** each student reaches only their own data, and the app asks only for the Calendar, Gmail and Sheets permissions the tools need. The agent changes only events it created. During the class demo, unrelated calendar titles and emails never appear on screen.
 - **Secrets:** no key or password goes into the repository or the page.
-- **Stop conditions:** at most 6 steps per request, 2 retries per tool and 30 messages per session a day. All students share Gemini's free limits, so each one gets 20 answers a day by default, and messages wait their turn when a minute is full. After that, the agent explains what is missing.
+- **Stop conditions:** at most 6 steps per request, 2 retries per tool and 30 messages per session a day. All students share Gemini's free limits, so each one gets 20 answers a day by default, and messages wait their turn when a minute is full. Guests have their own share: 10 answers per visit and 120 requests a day together. After that, the agent explains what is missing.
 - **Honest results:** the agent reports an action as done only after reading it back from Calendar or Gmail.
 
 ## Tests

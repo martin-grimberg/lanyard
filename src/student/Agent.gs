@@ -158,32 +158,6 @@ function isOpen_(row, event, profile) {
   return row.result === 'Waiting for an answer' && row.question_type === 'budget' && profile.budget !== 'unknown';
 }
 
-/** Reasons that need no judgement. A detail that isn't confirmed is never enough on its own. */
-function factSkip_(event, profile) {
-  const sure = (...names) => !names.some((name) => event.unconfirmed.includes(name));
-  if (/^(registration )?(closed|sold out|full)$/i.test(event.status) && sure('status')) return 'Skip this one. Registration is closed.';
-  if (event.deadlineDate && event.deadlineDate < today_() && sure('registration_deadline')) {
-    return 'Too late for this one. Registration closed on ' + event.deadline + '.';
-  }
-  const slot = slot_(event);
-  if (slot.start && slot.start <= local_(Date.now()) && !slot.timeDoubt) return 'Too late for this one. It already started.';
-  if (priceCheck_(event, profile) === 'over budget') {
-    return 'It costs ₪' + event.priceIls.toLocaleString('en-US') + ', and that’s more than you want to pay.';
-  }
-  if (!event.online && event.areaId && !profile.areas.includes(event.areaId) && sure('area', 'online')) {
-    return 'It’s in ' + (event.areaId === 'center' ? 'the center' : event.area) + ', and you didn’t pick that area.';
-  }
-  return '';
-}
-
-function priceCheck_(event, profile) {
-  if (event.priceIls === null) return 'price unknown';
-  if (event.priceIls === 0) return event.unconfirmed.includes('price_ils') ? 'free, but not confirmed' : 'free';
-  if (profile.budget === 'unknown') return 'costs money, and the student’s budget is not known';
-  if (event.priceIls <= Number(profile.budget)) return 'within budget';
-  return event.unconfirmed.includes('price_ils') ? 'over budget, but the price is not confirmed' : 'over budget';
-}
-
 /** The agent's loop. Returns how many Gemini requests it took. */
 function workInSteps_(run) {
   const contents = [{

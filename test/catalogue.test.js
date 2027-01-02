@@ -97,13 +97,3 @@ test('an unreachable or private sheet gives a clear message', () => {
   assert.throws(() => guest(null).app.getEvents(), /can’t reach the event list/);
   assert.throws(() => guest('<!DOCTYPE html><title>Sign in</title>').app.getEvents(), /can’t reach the event list/);
 });
-
-test('the fictional guest students only use known options', () => {
-  const vm = require('node:vm');
-  const { app } = guest();
-  const unknown = vm.runInContext(`GUEST_STUDENTS.flatMap((s) => [
-    ...s.interests.filter((id) => !OPTIONS.fields[id]), ...s.areas.filter((id) => !OPTIONS.areas[id]),
-    ...s.languages.filter((id) => !OPTIONS.languages[id]), ...[s.level].filter((id) => !OPTIONS.levels[id]),
-    ...[s.budget].filter((id) => !OPTIONS.budgets[id])])`, app);
-  assert.strictEqual(unknown.length, 0);
-});

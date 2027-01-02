@@ -3,79 +3,98 @@
 <head>
 <base target="_top">
 <?!= include_('Style') ?>
-<style>
-  .students { display: grid; gap: 12px; }
-  .student { width: 100%; text-align: start; border-radius: 18px; background: #FFF; color: var(--ink); padding: 12px 16px; display: grid; gap: 2px; }
-  .student span { font: 400 15px/1.45 Heebo, sans-serif; }
-  .student[aria-pressed="true"] { background: var(--ink); color: #FFF; }
-  .summary { display: grid; gap: 4px; margin-top: 18px; font-size: 15px; }
-</style>
 </head>
 <body>
 <div class="page">
   <header class="top">
     <div class="logo"><svg aria-hidden="true" width="46" height="56" viewBox="0 0 46 56"><path d="M12 1 L23 17 L34 1" fill="none" stroke="#1E293B" stroke-width="8" stroke-linejoin="round"></path><path d="M12 1 L23 17 L34 1" fill="none" stroke="#E9A23B" stroke-width="3.4" stroke-linejoin="round"></path><rect x="7" y="20" width="35" height="35" rx="8" fill="#1E293B"></rect><rect x="4.5" y="17.5" width="34" height="34" rx="8" fill="#FFFFFF" stroke="#1E293B" stroke-width="3"></rect><rect x="15" y="22.5" width="13" height="4" rx="2" fill="#1E293B"></rect><path d="M13 38 L19.5 44 L31 32.5" fill="none" stroke="#1E293B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></svg>Lanyard</div>
-    <span class="who">Guest demo with fictional students</span>
+    <nav aria-label="Main"><a href="#events" data-to="events">Events</a><a href="#chat" data-to="chat">Chat</a><a href="#profile" data-to="profile">Profile</a></nav>
+    <span class="who">Guest demo, no sign-in</span>
   </header>
   <div class="columns">
     <main>
-      <h1>Real events. Pick who’s asking.</h1>
-      <section class="box callout">
-        <h2>You’re a guest</h2>
-        <p>No sign-in needed. This demo can’t reach anyone’s Calendar or Gmail. The events are real, the students aren’t.</p>
+      <h1 id="headline">Tell me what you’re into.</h1>
+      <section id="profile" class="box callout" tabindex="-1" aria-labelledby="profile-title">
+        <h2 id="profile-title">What should I look for?</h2>
+        <p>It takes about a minute. I don’t ask for your name, and nothing is saved: reload the page and your answers are gone.</p>
+        <form id="profile-form">
+          <div id="questions" style="display: grid; gap: 22px"></div>
+          <div class="save"><button id="save-profile" type="submit">Find my events</button><p id="profile-status" role="status"></p></div>
+        </form>
       </section>
-      <p id="events-status" role="status">Loading events…</p>
-      <div id="events-list" class="badges"></div>
+      <section id="events" tabindex="-1" aria-label="Events" style="display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px">
+        <p id="events-status" role="status">Loading events…</p>
+        <div id="events-list" class="badges"></div>
+        <div id="others" class="actions" hidden><button id="show-others" class="quiet" type="button" aria-expanded="false" aria-controls="others-list"></button></div>
+        <div id="others-list" class="badges" hidden></div>
+      </section>
     </main>
-    <aside class="box" aria-labelledby="students-title">
-      <h2 id="students-title">Choose a student</h2>
-      <div id="students" class="students"></div>
-      <div id="summary" class="summary"></div>
-    </aside>
+    <aside id="chat" class="box" tabindex="-1" aria-labelledby="chat-title"></aside>
   </div>
 </div>
 <script>
   const OPTIONS = <?!= JSON.stringify(OPTIONS) ?>;
-  const STUDENTS = <?!= JSON.stringify(GUEST_STUDENTS) ?>;
+  const VISIT = <?!= JSON.stringify(visit) ?>;
 </script>
 <?!= include_('Badges') ?>
+<?!= include_('ProfileForm') ?>
+<?!= include_('ChatBox') ?>
 <script>
-  let events = null;
+  let profile = null; // Kept on this page only.
 
-  function choose(student) {
-    document.querySelectorAll('.student').forEach((button, i) => button.setAttribute('aria-pressed', String(STUDENTS[i] === student)));
-    const line = (label, text) => {
-      const p = make('p');
-      p.append(make('strong', '', label + ': '), text);
-      return p;
-    };
-    const names = (ids, options) => ids.map((id) => options[id].label || options[id]).join(', ');
-    $('summary').replaceChildren(
-      line('Interests', names(student.interests, OPTIONS.fields)),
-      line('Level', OPTIONS.levels[student.level]),
-      line('Budget per event', OPTIONS.budgets[student.budget]),
-      line('Area', names(student.areas, OPTIONS.areas)),
-      line('Languages', names(student.languages, OPTIONS.languages))
-    );
-    if (events) showEvents(events, student.interests);
+  // Links to #sections don't work inside the Apps Script frame, so they move focus instead.
+  function goTo(id) {
+    if (id === 'profile') $('profile').hidden = false;
+    $(id).scrollIntoView({ block: 'start' });
+    $(id).focus({ preventScroll: true });
+  }
+  document.querySelectorAll('[data-to]').forEach((link) => {
+    link.onclick = (event) => { event.preventDefault(); goTo(link.dataset.to); };
+  });
+
+  const count = (list) => list.length + (list.length === 1 ? ' event' : ' events');
+
+  function showOthers(open) {
+    $('others-list').hidden = !open;
+    $('show-others').setAttribute('aria-expanded', String(open));
+    const number = $('others-list').children.length;
+    $('show-others').textContent = (open ? 'Hide ' : 'Show ') + number + (number === 1 ? ' event that doesn’t fit, and why' : ' events that don’t fit, and why');
   }
 
-  STUDENTS.forEach((student) => {
-    const button = make('button', 'student');
-    button.type = 'button';
-    button.append(student.name, make('span', '', student.about));
-    button.onclick = () => choose(student);
-    $('students').append(button);
-  });
-  choose(STUDENTS[0]);
+  function showFound({ events, others }) {
+    $('events-list').replaceChildren(...events.map((event) => badge(event)));
+    $('events-status').textContent = events.length ? count(events) + (events.length === 1 ? ' fits' : ' fit') + ' your profile.'
+      : others.length ? 'Nothing fits your profile right now. The closest ones are below.'
+      : 'Nothing in these fields right now. That’s fine, your evenings are yours.';
+    $('headline').textContent = events.length ? 'Here’s what’s coming up for you.' : 'Nothing for you right now.';
+    $('others-list').replaceChildren(...others.map(({ event, why }) => badge(event, { verdict: 'Doesn’t fit.', why, actions: [] })));
+    $('others').hidden = !others.length;
+    showOthers(false);
+  }
 
-  google.script.run
-    .withSuccessHandler((list) => {
-      events = list;
-      choose(STUDENTS[[...document.querySelectorAll('.student')].findIndex((b) => b.getAttribute('aria-pressed') === 'true')]);
-    })
-    .withFailureHandler((error) => { $('events-status').textContent = error.message; $('events-status').className = 'bad'; })
-    .getEvents();
+  $('profile-form').onsubmit = async (event) => {
+    event.preventDefault();
+    $('save-profile').disabled = true;
+    say($('profile-status'), 'Looking…');
+    try {
+      const found = await server('findEvents', readQuestions());
+      const changed = JSON.stringify(found.profile) !== JSON.stringify(profile);
+      profile = found.profile;
+      if (changed) clearChat(); // Answers for another profile would only confuse things.
+      showFound(found);
+      say($('profile-status'), '');
+      $('profile').hidden = true;
+      goTo('events');
+    } catch (error) {
+      say($('profile-status'), error.message, 'bad');
+    }
+    $('save-profile').disabled = false;
+  };
+  $('show-others').onclick = () => showOthers($('others-list').hidden);
+
+  startChat(() => ({ profile, visit: VISIT }));
+  server('getEvents').then((events) => { if (!profile) showEvents(events, null); })
+    .catch((error) => { if (!profile) say($('events-status'), error.message, 'bad'); });
 </script>
 </body>
 </html>

@@ -133,7 +133,7 @@ test('Gemini is told which details are unconfirmed and which are unknown', () =>
   send('Is it free?');
   const data = world.requests[0].body.contents.at(-1).parts[0].text;
   const [event] = JSON.parse(data.split('EVENTS: ')[1]);
-  assert.strictEqual(event.price, 'Free (not confirmed)');
+  assert.strictEqual(event.price, 'free (not confirmed)');
   assert.strictEqual(event.when, 'Thu 14 Jan 2027, 18:00');
   assert.strictEqual(event.level, 'unknown');
 });
@@ -147,4 +147,42 @@ test('a follow-up tells Gemini which events the last reply was about', () => {
     { from: 'student', text: 'What is on?' }, { from: 'lanyard', text: 'Try this.', ids: ['agent-identity', 'made-up'] },
   ]);
   assert.strictEqual(mentioned(), '["Agent Identity with an AI Gateway"]');
+});
+
+test('the chat gets the cheapest price, and the full list only when the student asks about prices', () => {
+  const event = (changes, text = 'Which is the best event for networking?') => { const { send, world } = chat({ csv: sheet(row(changes)) }); send(text);
+    return JSON.parse(world.requests[0].body.contents.at(-1).parts[0].text.split('EVENTS: ')[1])[0]; };
+  const passes = { price_text: 'Exhibition pass free, student pass ₪1,200', price_ils: '0' };
+  assert.strictEqual(event(passes).price, 'free for the cheapest ticket (confirmed)');
+  assert.strictEqual(event(passes).price_check, 'free');
+  for (const text of ['How much does it cost?', 'כמה זה עולה?']) {
+    assert.strictEqual(event(passes, text).price, 'free. All prices: Exhibition pass free, student pass ₪1,200 (confirmed)');
+  }
+  assert.strictEqual(event({ price_text: 'Free', price_ils: '0', unconfirmed: 'price_ils' }).price, 'free (not confirmed)');
+  assert.deepStrictEqual([event({ price_ils: '290' }, 'Is the test good?').price, event({ price_ils: '290' }, 'Is the test good?').price_check], ['₪290 (confirmed)', 'over budget']);
+  assert.strictEqual(event({ price_text: '', price_ils: '' }).price, 'unknown');
+});
+
+test('a price that isn’t confirmed is always said to be so', () => {
+  const answer = (text, unconfirmed, question = 'Hi') => chat({ csv: sheet(row({ unconfirmed })), gemini: reply(text, ['e1']) }).send(question).reply;
+  assert.match(answer('Test event is free.', 'price_ils'), /hasn’t confirmed the price yet: Test event\.$/);
+  assert.match(answer('האירוע בחינם.', 'price_ils', 'מה יש?'), /לא אושר.*Test event/);
+  assert.strictEqual(answer('It is free, but that isn’t confirmed.', 'price_ils'), 'It is free, but that isn’t confirmed.');
+  assert.strictEqual(answer('It is free.', ''), 'It is free.');
+  assert.strictEqual(answer('It is close to you.', 'price_ils'), 'It is close to you.');
+});
+
+test('events that don’t fit are only a name and a reason, unless the student asks about one', () => {
+  const { send, world } = chat({ csv: sheet(row({ title: 'Agent night' }), row({ id: 'far', title: 'Cybertech Haifa', online: 'no', area: 'Haifa' })) });
+  const lists = (text, history) => { send(text, history); const [, others, events] = /NOT_FITTING: (.*)\nEVENTS: (.*)/.exec(world.requests.at(-1).body.contents.at(-1).parts[0].text);
+    return [JSON.parse(others), JSON.parse(events)]; };
+  const [others, events] = lists('Which is the best event for networking?');
+  assert.deepStrictEqual(events.map((event) => event.title), ['Agent night']);
+  assert.deepStrictEqual(Object.keys(others[0]), ['id', 'title', 'why']);
+  assert.match(others[0].why, /didn’t pick that area/);
+  const [none, both] = lists('How much does cybertech cost?');
+  assert.strictEqual(none.length, 0);
+  assert.match(both.find((event) => event.id === 'far').does_not_fit, /didn’t pick that area/);
+  assert.strictEqual(both.find((event) => event.id === 'e1').does_not_fit, undefined);
+  assert.strictEqual(lists('And when is it?', [{ from: 'student', text: 'Tell me about Cybertech' }])[0].length, 0);
 });
