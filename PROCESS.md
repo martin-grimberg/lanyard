@@ -26,6 +26,9 @@ Updated during the build.
 | Dec 31, 2026 | The daily check uses no Gemini | Dates, prices and matching emails are exact, so code does it, and each student keeps all their daily answers |
 | Dec 31, 2026 | A doubtful confirmation email becomes a question | These emails have no common format, and anyone can send one. A wrong "Confirmed" costs a seat, a question costs one press |
 | Dec 31, 2026 | A moved event only proposes a new time for the hold | The calendar belongs to the student, so every change needs its own approval |
+| Jan 2, 2027 | Guests fill in their own profile instead of choosing a fictional student. Calendar, email and memory stay in the full version | The owner wants the demo to show what fits the person trying it. The PRD's demo sheet would have held simulated bookings |
+| Jan 2, 2027 | Guests get 120 of the 500 daily Gemini requests, and signed-in students 330 | Guests can't be told apart without sign-in, so only a shared limit really holds |
+| Jan 2, 2027 | The chat, the limits and the profile form moved to files that both apps share | Two copies would drift apart |
 
 ### Plan Mode
 
