@@ -13,6 +13,8 @@ const MAX_REPLY = 1500;
 const TURNS_SENT = 6;
 const EVENTS_SENT = 40;
 const EVENTS_SHOWN = 5;
+const PRICE_WORDS = /\bfree\b|₪|\b(ils|nis|shekels?)\b|חינם|שקל|ש"ח/i;
+const PRICE_QUESTION = /\b(costs?|prices?|pric(ey|ing)|how much|pay|paid|fees?|tickets?|pass(es)?|free|budget|cheap\w*|expensive)\b|₪|מחיר|עולה|עלות|כמה|כרטיס|חינם|תשלום|לשלם|יקר|זול/i;
 
 const CHAT_PROMPT = `You are Lanyard, a guide to tech events in Israel for students.
 
@@ -41,6 +43,7 @@ RULES
 - Judge fit from the topic, audience, language, area and price. If the audience is clearly not this student, such as
   executives or people in certain jobs, don't suggest the event, or say what the catch is.
 - When you mention a price, start with the cheapest ticket, and say until when it's valid if that's given.
+- price_check compares the cheapest ticket with the student's budget. It comes from code and is always right.
 - Keep event names exactly as written, in their original language.
 - Put the id of every event you mention in event_ids. The app shows its facts and source link, so write no links.
 - In this chat you can only talk about events. {ACTIONS}
@@ -85,7 +88,7 @@ function chat_(input, findProfile, person) {
     if (!answer) return stopped_('I got a broken answer from Gemini, so I won’t guess. Ask me again.');
     const fixed = Object.keys(CHAT_REPLIES).includes(answer.about) && CHAT_REPLIES[answer.about];
     if (fixed) return { state: 'answered', reply: hebrew ? fixed.hebrew : fixed.english, events: [], left };
-    return { state: 'answered', reply: answer.reply, events: answer.events, left };
+    return { state: 'answered', reply: answer.reply + priceNote_(answer.reply, answer.events, hebrew), events: answer.events, left };
   } catch (error) {
     if (error.state === 'busy') return { state: 'busy', wait: error.wait, message: error.message };
     return stopped_(error.message);
@@ -102,7 +105,8 @@ function chatRequest_(text, history, profile, events, hebrew) {
     description: ['events: a question or remark about events or Lanyard.', ...kinds.map((kind) => kind + ': ' + CHAT_REPLIES[kind].when)].join(' ') };
   const language = hebrew ? 'Hebrew' : 'English';
   const student = studentFacts_(profile);
-  const facts = events.map(eventFacts_);
+  const asked = PRICE_QUESTION.test([text, ...cleanHistory_(history).filter((turn) => turn.role === 'user').map((turn) => turn.parts[0].text)].join(' '));
+  const facts = events.map((event) => ({ ...eventFacts_(event), price: chatPrice_(event, asked), price_check: priceCheck_(event, profile) }));
   return {
     systemInstruction: { parts: [{ text: CHAT_PROMPT
       .replace('{ACTIONS}', () => CHAT_ACTIONS).replace('{LANGUAGE}', () => LANGUAGE_PROMPTS[language]) }] },
@@ -168,19 +172,39 @@ function studentFacts_(profile) {
   };
 }
 
+/**
+ * The price for the chat. The light model kept naming an expensive ticket and missing the free one, so the
+ * full list goes along only when the student asks about prices. The badge under the reply always shows it.
+ */
+function chatPrice_(event, asked) {
+  const sure = priceDoubt_(event) ? ' (not confirmed)' : ' (confirmed)';
+  if (event.priceIls === null) return event.price === 'Price unknown' ? 'unknown' : event.price + sure;
+  const cheapest = event.priceIls === 0 ? 'free' : '₪' + event.priceIls.toLocaleString('en-US');
+  const more = event.price.toLowerCase() === cheapest ? '' : asked ? '. All prices: ' + event.price : ' for the cheapest ticket';
+  return cheapest + more + sure;
+}
+
+function priceDoubt_(event) {
+  return event.unconfirmed.some((name) => /^price/.test(name));
+}
+
+/** Says which prices aren't confirmed when the reply talks about prices and leaves that out. */
+function priceNote_(reply, events, hebrew) {
+  const doubtful = events.filter(priceDoubt_).map((event) => event.title);
+  if (!doubtful.length || !PRICE_WORDS.test(reply) || /confirm|אישר|אושר|מאושר/i.test(reply)) return '';
+  return '\n\n' + (hebrew ? 'המחיר עדיין לא אושר על ידי המארגנים: ' : 'The organizer hasn’t confirmed the price yet: ') + doubtful.join(', ') + '.';
+}
+
 /** One event as Gemini sees it. */
 function eventFacts_(event) {
   // The mark sits on the value itself: a small model overlooks a separate list of unconfirmed details.
   const fact = (value, ...columns) => (!value ? 'unknown'
     : value + (columns.some((name) => event.unconfirmed.includes(name)) ? ' (not confirmed)' : ''));
-  // The light model once named only a ₪1,200 ticket and missed the free one, so the cheapest comes first.
-  const cheapest = event.priceIls === null ? '' : event.priceIls === 0 ? 'free' : '₪' + event.priceIls.toLocaleString('en-US');
-  const price = !cheapest || event.price.toLowerCase() === cheapest ? event.price : 'Cheapest ticket: ' + cheapest + '. All prices: ' + event.price;
   return {
     id: event.id, title: event.title, when: fact(event.when, 'start_date', 'start_time', 'end_date', 'end_time'),
     place: fact(event.place, 'place'), area: fact(event.area, 'area'),
     online: fact(event.online ? 'yes' : 'no', 'online'), language: fact(event.language, 'language'),
-    price: fact(price, 'price_text', 'price_ils') + (/^Price unknown$/.test(price) || event.unconfirmed.some((name) => /^price/.test(name)) ? '' : ' (confirmed)'), register_by: fact(event.deadline, 'registration_deadline'),
+    price: fact(event.price, 'price_text', 'price_ils'), register_by: fact(event.deadline, 'registration_deadline'),
     audience: fact(event.audience, 'audience'), level: fact(event.level, 'level'),
     registration: fact(event.status, 'status'), fields: labels_(event.fields, OPTIONS.fields),
   };
