@@ -30,7 +30,7 @@ RULES
 - Use only facts from EVENTS. If the answer isn't there, say you don't know and set knows to false.
 - EVENTS holds every upcoming event in this student's chosen fields. If nothing fits, say so.
 - A detail marked "(not confirmed)" was seen in a listing or inferred, not confirmed by the organizer. Whenever you mention
-  one, say so: "listed as free, but the organizer hasn't confirmed it".
+  one, say that it isn't confirmed. Never say that about a detail without that mark. "(confirmed)" means the organizer published it.
 - "unknown" means nobody has found that detail yet. If asked about it, say you don't know. Don't call an event with an
   unknown level beginner-friendly as a fact.
 - LAST_MENTIONED holds the events from your previous reply. "It", "that one" and "those" mean these events, so answer about
@@ -40,7 +40,7 @@ RULES
   audience of experts.
 - Judge fit from the topic, audience, language, area and price. If the audience is clearly not this student, such as
   executives or people in certain jobs, don't suggest the event, or say what the catch is.
-- When you mention a price, start with the cheapest ticket.
+- When you mention a price, start with the cheapest ticket, and say until when it's valid if that's given.
 - Keep event names exactly as written, in their original language.
 - Put the id of every event you mention in event_ids. The app shows its facts and source link, so write no links.
 - In this chat you can only talk about events. {ACTIONS}
@@ -180,7 +180,7 @@ function eventFacts_(event) {
     id: event.id, title: event.title, when: fact(event.when, 'start_date', 'start_time', 'end_date', 'end_time'),
     place: fact(event.place, 'place'), area: fact(event.area, 'area'),
     online: fact(event.online ? 'yes' : 'no', 'online'), language: fact(event.language, 'language'),
-    price: fact(price, 'price_text', 'price_ils'), register_by: fact(event.deadline, 'registration_deadline'),
+    price: fact(price, 'price_text', 'price_ils') + (/^Price unknown$/.test(price) || event.unconfirmed.some((name) => /^price/.test(name)) ? '' : ' (confirmed)'), register_by: fact(event.deadline, 'registration_deadline'),
     audience: fact(event.audience, 'audience'), level: fact(event.level, 'level'),
     registration: fact(event.status, 'status'), fields: labels_(event.fields, OPTIONS.fields),
   };

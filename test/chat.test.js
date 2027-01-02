@@ -153,8 +153,9 @@ test('the cheapest ticket comes before the full price list', () => {
   const price = (changes) => { const { send, world } = chat({ csv: sheet(row(changes)) }); send('Price?');
     return JSON.parse(world.requests[0].body.contents.at(-1).parts[0].text.split('EVENTS: ')[1])[0].price; };
   assert.strictEqual(price({ price_text: 'Exhibition pass free, student pass ₪1,200', price_ils: '0' }),
-    'Cheapest ticket: free. All prices: Exhibition pass free, student pass ₪1,200');
-  assert.strictEqual(price({ price_text: 'Free', price_ils: '0' }), 'Free');
-  assert.strictEqual(price({ price_ils: '290' }), '₪290');
+    'Cheapest ticket: free. All prices: Exhibition pass free, student pass ₪1,200 (confirmed)');
+  assert.strictEqual(price({ price_text: 'Free', price_ils: '0' }), 'Free (confirmed)');
+  assert.strictEqual(price({ price_text: 'Free', price_ils: '0', unconfirmed: 'price_ils' }), 'Free (not confirmed)');
+  assert.strictEqual(price({ price_ils: '290' }), '₪290 (confirmed)');
   assert.strictEqual(price({ price_text: '', price_ils: '' }), 'Price unknown');
 });
